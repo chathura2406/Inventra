@@ -10,4 +10,11 @@ public class InventraApplication {
 		SpringApplication.run(InventraApplication.class, args);
 	}
 
+
+	//Configure the modelmapper
+	@Bean
+	public ModelMapper modelMapper() {
+		return new ModelMapper();
+	}
+
 }
