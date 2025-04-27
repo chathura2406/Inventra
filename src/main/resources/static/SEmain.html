@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Executive Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #4361ee;
+      --secondary-color: #3f37c9;
+      --accent-color: #4cc9f0;
+      --success-color: #4ad66d;
+      --danger-color: #f72585;
+      --light-color: #f8f9fa;
+      --dark-color: #212529;
+      --gray-color: #6c757d;
+      --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: var(--dark-color);
+      background-color: #f5f7fa;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: white;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1rem 20px;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--primary-color);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo i {
+      font-size: 1.8rem;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .user-profile img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 20px;
+      text-align: center;
+    }
+
+    .welcome-section {
+      max-width: 800px;
+      margin-bottom: 3rem;
+    }
+
+    .welcome-title {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: var(--primary-color);
+    }
+
+    .welcome-subtitle {
+      font-size: 1.2rem;
+      color: var(--gray-color);
+      margin-bottom: 2rem;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .action-card {
+      background-color: white;
+      border-radius: 10px;
+      padding: 2rem;
+      width: 300px;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .action-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .action-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.5rem;
+      font-size: 2rem;
+      color: white;
+    }
+
+    .action-icon.purple {
+      background-color: var(--primary-color);
+    }
+
+    .action-icon.green {
+      background-color: var(--success-color);
+    }
+
+    .action-title {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+      color: var(--dark-color);
+    }
+
+    .action-description {
+      color: var(--gray-color);
+      font-size: 1rem;
+    }
+
+    footer {
+      background-color: var(--dark-color);
+      color: white;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .welcome-title {
+        font-size: 2rem;
+      }
+
+      .welcome-subtitle {
+        font-size: 1rem;
+      }
+
+      .action-buttons {
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .action-card {
+        width: 100%;
+        max-width: 350px;
+      }
+    }
+
+    /* Animation classes */
+    .fade-in {
+      animation: fadeIn 0.5s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .slide-up {
+      animation: slideUp 0.5s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <nav class="navbar">
+    <div class="logo">
+      <i class="fas fa-chart-line"></i>
+      <span>SalesPortal</span>
+    </div>
+    <div class="user-profile">
+      <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="User profile">
+      <span>User</span>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="welcome-section slide-up">
+    <h1 class="welcome-title">Welcome to Sales Executive Portal</h1>
+    <p class="welcome-subtitle">Manage your purchasing orders and sales activities in one place</p>
+  </div>
+
+  <div class="action-buttons">
+    <a href="SEpurchaseorder.html" class="action-card fade-in" style="animation-delay: 0.2s;">
+
+    <div class="action-icon purple">
+        <i class="fas fa-shopping-cart"></i>
+      </div>
+      <h2 class="action-title">Purchasing Orders</h2>
+      <p class="action-description">Create, view and manage all purchasing orders from suppliers</p>
+    </a>
+
+    <a href="sales-dashboard.html" class="action-card fade-in" style="animation-delay: 0.4s;">
+      <div class="action-icon green">
+        <i class="fas fa-clipboard-list"></i>
+      </div>
+      <h2 class="action-title">Sales Orders</h2>
+      <p class="action-description">View and manage customer orders and sales activities</p>
+    </a>
+  </div>
+</main>
+
+<footer>
+  <p>&copy; 2023 Sales Executive Portal. All rights reserved.</p>
+</footer>
+
+<script>
+  // You can add any initialization scripts here if needed
+  document.addEventListener('DOMContentLoaded', function() {
+    // Any initialization code can go here
+    console.log('Sales Executive Portal loaded');
+  });
+</script>
+</body>
+</html>
