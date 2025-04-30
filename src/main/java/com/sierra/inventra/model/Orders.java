@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
+@Table(name = "orders")
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
@@ -13,6 +14,7 @@ import lombok.NoArgsConstructor;
 public class Orders {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-incrementing strategy
+    @Column(name = "po_number")
     private int poNumber;
 
     @Column(name = "sup_name")
@@ -20,7 +22,10 @@ public class Orders {
 
     private String supAddress;
     private int supVAT;
+
+    @Column(name = "item_code")
     private int itemCode;
+
     private String itemName;
     private int quantity;
     private int rate;

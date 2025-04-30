@@ -69,7 +69,7 @@
         <th>Order Number</th>
         <th>Item Code</th>
         <th>Quantity</th>
-        <th>Reason</th>
+        <th>Status</th>
         <th>Actions</th>
     </tr>
     </thead>
@@ -90,7 +90,7 @@
     }
 
     async function loadValidatedOrders() {
-        const response = await fetch('http://localhost:8080/orders/validated');
+        const response = await fetch(`${apiUrl}/getValidatedOrders`);
         const orders = await response.json();
         const validatedOrdersBody = document.getElementById('validatedOrdersBody');
         validatedOrdersBody.innerHTML = '';
@@ -101,7 +101,7 @@
                     <td>${order.poNumber}</td>
                     <td>${order.itemCode}</td>
                     <td>${order.quantity}</td>
-                    <td>${order.reason}</td>
+                    <td>${order.status ? order.status : ''}</td>
                     <td>
                         <button onclick="acceptOrder(${order.poNumber})">Accept</button>
                         <button onclick="rejectOrder(${order.poNumber})">Reject</button>
@@ -113,7 +113,7 @@
     }
 
     async function acceptOrder(poNumber) {
-        const response = await fetch(`http://localhost:8080/coo/accept-order/${poNumber}`, {
+        const response = await fetch(`${apiUrl}/${poNumber}/approve`, {
             method: 'PUT'
         });
         const message = await response.text();
@@ -122,7 +122,7 @@
     }
 
     async function rejectOrder(poNumber) {
-        const response = await fetch(`http://localhost:8080/coo/reject-order/${poNumber}`, {
+        const response = await fetch(`${apiUrl}/${poNumber}/rejectByCoo`, {
             method: 'PUT'
         });
         const message = await response.text();

@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 public class OrderDto {
 
     private int poNumber;
+    private String status; 
     private String supName;
     private String supAddress;
     private int supVAT;

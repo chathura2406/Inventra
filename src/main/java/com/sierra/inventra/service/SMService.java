@@ -44,6 +44,15 @@ public class SMService {
         }.getType());
     }
 
+    
+
+    public List<OrderDto> getRejectedOrders() {
+        List<Orders> rejectedOrders = orderRepo.findByStatus("REJECTED");
+        return modelMapper.map(rejectedOrders, new TypeToken<List<OrderDto>>() {}.getType());
+    }
+
+
+
 
     public String validateOrder(int poNumber) {
         Optional<Orders> optionalOrder = orderRepo.findById(poNumber);
@@ -85,25 +94,32 @@ public class SMService {
             return "Order Decision: " + decision.get().getDecision() + " - " + decision.get().getReason();
         } else return "No decision recorded for order " + poNumber;
     }
+   
 
-    public String moveRejectedOrders() {
-        List<Orders> rejectedOrders = orderRepo.findByStatus("REJECTED");
-
-        if (rejectedOrders.isEmpty()) {
-            return "No rejected orders found.";
-        }
-
-        for (Orders order : rejectedOrders) {
+    public String moveRejectedOrder(int poNumber) {
+        Optional<Orders> optionalOrder = orderRepo.findById(poNumber);
+        if (optionalOrder.isPresent() && "REJECTED".equals(optionalOrder.get().getStatus())) {
+            Orders order = optionalOrder.get();
             RejectOrders rejected = new RejectOrders();
             rejected.setPoNumber(order.getPoNumber());
             rejected.setQuantity(order.getQuantity());
             rejected.setReason("Rejected by COO");
-
+            rejected.setStatus("DELETED"); 
             RejectRepo.save(rejected);
-            orderRepo.delete(order);
+            return "Order " + poNumber + " moved to rejected orders.";
+        } else {
+            return "Rejected order not found!";
         }
+    }
 
-        return rejectedOrders.size() + " rejected orders moved successfully.";
+    public String deleteRejectedOrder(int poNumber) {
+        Optional<Orders> optionalOrder = orderRepo.findById(poNumber);
+        if (optionalOrder.isPresent() && "REJECTED".equals(optionalOrder.get().getStatus())) {
+            orderRepo.delete(optionalOrder.get());
+            return "Order " + poNumber + " deleted from orders.";
+        } else {
+            return "Rejected order not found!";
+        }
     }
 
 }

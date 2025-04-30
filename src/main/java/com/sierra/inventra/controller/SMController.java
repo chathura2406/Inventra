@@ -23,9 +23,14 @@ public class SMController {
         return new RedirectView("/SMHome.html");
     }
 
-    @GetMapping("/getPendingOrders")
+    @GetMapping("/orders/pending")
     public List<OrderDto> getPendingOrders(){
         return smService.getPendingOrders();
+    }
+
+    @GetMapping("/orders/rejected")
+    public List<OrderDto> getRejectedOrders(){
+        return smService.getRejectedOrders();
     }
 
     @PutMapping("/{poNumber}/validateOrder")
@@ -37,9 +42,14 @@ public class SMController {
         return smService.createOrderDecision(poNumber);
     }
 
-    @PutMapping("/move-rejected-orders")
-    public String moveRejectedOrders() {
-        return smService.moveRejectedOrders();
+    @PutMapping("/move-rejected-orders/{poNumber}")
+    public String moveRejectedOrders(@PathVariable int poNumber) {
+        return smService.moveRejectedOrder(poNumber);
+    }
+
+    @DeleteMapping("/delete-rejected-orders/{poNumber}")
+    public String deleteRejectedOrders(@PathVariable int poNumber) {
+        return smService.deleteRejectedOrder(poNumber);
     }
 
 }

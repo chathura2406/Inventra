@@ -16,6 +16,7 @@ public class RejectOrders {
 
     @Id
     private int poNumber; // same ID
+    private String status;
 
     private String supName;
     private String itemName;

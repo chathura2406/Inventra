@@ -28,9 +28,10 @@ public class COOService {
     private ModelMapper modelMapper;
 
     public List<OrderDto> getValidatedOrders() {
-        List<Orders> ValidatedOrders = orderRepo.findByStatus("VALIDATED");
-        return modelMapper.map(ValidatedOrders, new TypeToken<List<OrderDto>>() {
-        }.getType());
+        List<Orders> validatedOrders = orderRepo.findByStatus("VALIDATED");
+        List<Orders> needsRestockOrders = orderRepo.findByStatus("NEEDS_RESTOCK");
+        validatedOrders.addAll(needsRestockOrders);
+        return modelMapper.map(validatedOrders, new TypeToken<List<OrderDto>>() {}.getType());
     }
 
     @Transactional
@@ -51,14 +52,9 @@ public class COOService {
         Optional<Orders> optionalOrder = orderRepo.findById(poNumber);
         if (optionalOrder.isPresent()) {
             Orders order = optionalOrder.get();
-            RejectOrders rejectOrder = modelMapper.map(order, RejectOrders.class);
-
-            rejectOrder.setRejectedBy("COO");
-            rejectRepo.save(rejectOrder);
-
-            orderRepo.delete(order); // Delete the rejected order from the database
-
-            return "Order " + poNumber + " has been rejected and removed from records.";
+            order.setStatus("REJECTED");
+            orderRepo.save(order);
+            return "Order " + poNumber + " has been rejected.";
         } else {
             return "Order not found!";
         }
