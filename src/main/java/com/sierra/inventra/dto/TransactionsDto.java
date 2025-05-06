@@ -10,13 +10,21 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TransactionsDto {
+
+          //    Transaction table
+
     private int txId;
     private int poNumber;
+    private int soNumber;
+    private String type;
+    private LocalDate date;
+
+           // Orders table`
     private String supName;
     private String itemName;
     private int quantity;
-    private int rate;
     private int totalAmount;
-    private LocalDate date;
+
+
 
 }

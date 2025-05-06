@@ -1,7 +1,6 @@
 package com.sierra.inventra.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,14 +12,24 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Data
 public class Transactions {
+
+    public enum orderType {
+        P, S
+    }
+
     @Id
     private int txId;
-    private int poNumber;
-    private String supName;
-    private String itemName;
-    private int quantity;
-    private int rate;
-    private int totalAmount;
+
+    @OneToOne
+    @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
+    private Orders purchaseOrder;
+
+
+    private int soNumber;
+
+    @Enumerated(EnumType.STRING)
+    private ConfirmOrders.orderType type;
+
     private LocalDate date;
 
 }

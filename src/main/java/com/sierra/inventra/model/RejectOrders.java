@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+
 @Entity
 @NoArgsConstructor
 @AllArgsConstructor
@@ -12,16 +14,26 @@ import lombok.NoArgsConstructor;
 
 public class RejectOrders {
 
+    public enum orderType {
+        P, S
+    }
+
     @Id
-    private int poNumber; // same ID
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-incrementing strategy
+    private int rejectId;
 
-    private String supName;
-    private String itemName;
-    private int quantity;
-    private int rate;
-    private int totalAmount;
+    @OneToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
+    private Orders purchaseOrder;
 
+    private int soNumber;
     private String rejectedBy;
     private String reason;
+
+    @Enumerated(EnumType.STRING)
+    private orderType type;
+
+    private LocalDate date;
+
 
 }
