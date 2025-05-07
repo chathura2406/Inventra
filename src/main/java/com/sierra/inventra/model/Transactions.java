@@ -28,7 +28,7 @@ public class Transactions {
     private int soNumber;
 
     @Enumerated(EnumType.STRING)
-    private ConfirmOrders.orderType type;
+    private orderType type;
 
     private LocalDate date;
 

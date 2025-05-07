@@ -22,6 +22,7 @@ public class TransactionsDto {
            // Orders table`
     private String supName;
     private String itemName;
+    private int itemCode;
     private int quantity;
     private int totalAmount;
 

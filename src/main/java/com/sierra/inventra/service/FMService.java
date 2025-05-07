@@ -148,6 +148,12 @@ public class FMService {
                 return "PurchaseOrder not linked to ConfirmOrder";
             }
 
+
+            //Update the status of the Order table as REJECTED
+            order.setStatus("REJECTED");
+            orderRepo.save(order);
+
+
             // Map the order to RejectOrders and set additional fields
             RejectOrders rejectOrder = new RejectOrders();
 
