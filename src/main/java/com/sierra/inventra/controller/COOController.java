@@ -2,7 +2,6 @@ package com.sierra.inventra.controller;
 
 
 
-import com.sierra.inventra.dto.OrderDto;
 import com.sierra.inventra.service.COOService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -19,23 +18,23 @@ public class COOController {
     @Autowired
     private COOService cooService;
 
-    @GetMapping("/ChiefOperatingOfficer")
+    @GetMapping("/COO")
     public RedirectView serverHomePage() {
         return new RedirectView("/COOHome.html");
     }
 
-    @GetMapping("/getValidatedOrders")
-    public List<OrderDto> getValidatedOrders() {
+    @GetMapping("/orders/validated")
+    public List<Object> getValidatedOrders() {
         return cooService.getValidatedOrders();
     }
 
-    @PutMapping("/{poNumber}/approve")
-    public String acceptOrder(@PathVariable int poNumber) {
-        return cooService.confirmOrder(poNumber);
+    @PutMapping("/{orderNumber}/confirm")
+    public String confirmOrder(@PathVariable int orderNumber) {
+        return cooService.confirmOrder(orderNumber);
     }
 
-    @PutMapping("/{poNumber}/rejectByCoo")
-    public String rejectOrder(@PathVariable int poNumber) {
-        return cooService.rejectOrder(poNumber);
+    @PutMapping("/{orderNumber}/reject")
+    public String rejectOrder(@PathVariable int orderNumber) {
+        return cooService.rejectOrder(orderNumber);
     }
 }

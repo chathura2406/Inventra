@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
+import java.util.Date;
 @Entity
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,9 +15,14 @@ public class OrderDecision {
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Auto-incrementing primary key
     private int decisionId;
 
-    private int poNumber;  // Order number associated with the decision
+    private int poNumber;
+    private int soNumber;
+    private Type type;
     private String decision; // "VALIDATED" or "NEEDS_RESTOCK"
-    private String reason; // Explanation for the decision (optional)
+    private Date date;
 
-
+    public enum Type {
+        PURCHASE,
+        SELL
+    }
 }
