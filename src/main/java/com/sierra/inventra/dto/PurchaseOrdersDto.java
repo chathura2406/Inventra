@@ -18,4 +18,5 @@ public class PurchaseOrdersDto {
     private int rate;
     private int totalAmount;
     private Date date;
+    private String decision;
 }

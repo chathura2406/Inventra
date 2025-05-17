@@ -69,7 +69,7 @@
         <th>Order Number</th>
         <th>Item Code</th>
         <th>Quantity</th>
-        <th>Status</th>
+        <th>More Info</th>
         <th>Actions</th>
     </tr>
     </thead>
@@ -89,52 +89,120 @@
         window.location.href = page;
     }
 
-    async function loadValidatedOrders() {
-        const response = await fetch(`${apiUrl}/getValidatedOrders`);
-        const orders = await response.json();
-        const validatedOrdersBody = document.getElementById('validatedOrdersBody');
-        validatedOrdersBody.innerHTML = '';
-
-        orders.forEach(order => {
-            const row = `
-                <tr>
-                    <td>${order.poNumber}</td>
-                    <td>${order.itemCode}</td>
-                    <td>${order.quantity}</td>
-                    <td>${order.status ? order.status : ''}</td>
-                    <td>
-                        <button onclick="acceptOrder(${order.poNumber})">Accept</button>
-                        <button onclick="rejectOrder(${order.poNumber})">Reject</button>
-                    </td>
-                </tr>
-            `;
-            validatedOrdersBody.innerHTML += row;
-        });
+    async function getOrderDecision(orderNumber) {
+        try {
+            console.log(`Fetching decision for order ${orderNumber}`);
+            const response = await get(`${apiUrl}/orders/${orderNumber}/decision`);
+            console.log(`Response status: ${response.status}`);
+            if (response.ok) {
+                const decision = await response.text();
+                console.log(`Received decision: ${decision}`);
+                return decision;
+            }
+            console.log('Response not OK');
+            return 'No decision available';
+        } catch (error) {
+            console.error(`Error fetching decision for order ${orderNumber}:`, error);
+            return 'Error fetching decision';
+        }
     }
 
-    async function acceptOrder(poNumber) {
-        const response = await fetch(`${apiUrl}/${poNumber}/approve`, {
-            method: 'PUT'
-        });
-        const message = await response.text();
-        showMessage(message);
-        loadValidatedOrders();
-    }
-
-    async function rejectOrder(poNumber) {
-        const response = await fetch(`${apiUrl}/${poNumber}/rejectByCoo`, {
-            method: 'PUT'
-        });
-        const message = await response.text();
-        showMessage(message);
-        loadValidatedOrders();
+    async function showDecisionInfo(orderNumber) {
+        try {
+            const response = await fetch(`${apiUrl}/orders/${orderNumber}/decision`);
+            if (response.ok) {
+                const decision = await response.text();
+                showMessage(`Order ${orderNumber} Decision: ${decision}`);
+            } else {
+                showMessage(`No decision available for order ${orderNumber}`);
+            }
+        } catch (error) {
+            showMessage(`Error fetching decision for order ${orderNumber}`);
+        }
     }
 
     function showMessage(message) {
         const box = document.getElementById('messageBox');
         box.style.display = 'block';
         box.innerText = message;
-        setTimeout(() => box.style.display = 'none', 3000);
+        setTimeout(() => box.style.display = 'none', 5000);
+    }
+
+    async function loadValidatedOrders() {
+        try {
+            const response = await fetch(`${apiUrl}/orders/validated`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const orders = await response.json();
+            const validatedOrdersBody = document.getElementById('validatedOrdersBody');
+            validatedOrdersBody.innerHTML = '';
+
+            if (orders.length === 0) {
+                validatedOrdersBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center;">No validated orders found</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            orders.forEach(order => {
+                const orderNumber = order.poNumber || order.soNumber;
+                const row = `
+                    <tr>
+                        <td>${orderNumber}</td>
+                        <td>${order.itemCode}</td>
+                        <td>${order.quantity}</td>
+                        <td>
+                            <button onclick="showDecisionInfo(${orderNumber})" style="padding: 5px 10px; cursor: pointer;">
+                                More Info
+                            </button>
+                        </td>
+                        <td>
+                            <button onclick="acceptOrder(${orderNumber})">Accept</button>
+                            <button onclick="rejectOrder(${orderNumber})">Reject</button>
+                        </td>
+                    </tr>
+                `;
+                validatedOrdersBody.innerHTML += row;
+            });
+        } catch (error) {
+            const validatedOrdersBody = document.getElementById('validatedOrdersBody');
+            validatedOrdersBody.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align: center; color: red;">
+                        Error loading orders: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    async function acceptOrder(orderNumber) {
+        try {
+            const response = await fetch(`${apiUrl}/${orderNumber}/confirm`, {
+                method: 'PUT'
+            });
+            const message = await response.text();
+            showMessage(message);
+            loadValidatedOrders();
+        } catch (error) {
+            showMessage(`Error accepting order: ${error.message}`);
+        }
+    }
+
+    async function rejectOrder(orderNumber) {
+        try {
+            const response = await fetch(`${apiUrl}/${orderNumber}/reject`, {
+                method: 'PUT'
+            });
+            const message = await response.text();
+            showMessage(message);
+            loadValidatedOrders();
+        } catch (error) {
+            showMessage(`Error rejecting order: ${error.message}`);
+        }
     }
 
     // Load validated orders on page load

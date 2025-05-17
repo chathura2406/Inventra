@@ -18,7 +18,7 @@ public class OrderDecision {
     private int poNumber;
     private int soNumber;
     private Type type;
-    private String decision; // "VALIDATED" or "NEEDS_RESTOCK"
+    private String decision;
     private Date date;
 
     public enum Type {

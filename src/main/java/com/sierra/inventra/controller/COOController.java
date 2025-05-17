@@ -4,6 +4,7 @@ package com.sierra.inventra.controller;
 
 import com.sierra.inventra.service.COOService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
 
@@ -36,5 +37,11 @@ public class COOController {
     @PutMapping("/{orderNumber}/reject")
     public String rejectOrder(@PathVariable int orderNumber) {
         return cooService.rejectOrder(orderNumber);
+    }
+
+    @GetMapping("/orders/{orderNumber}/decision")
+    public ResponseEntity<String> getOrderDecision(@PathVariable int orderNumber) {
+        String decision = cooService.getOrderDecision(orderNumber);
+        return ResponseEntity.ok(decision);
     }
 }

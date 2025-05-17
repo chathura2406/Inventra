@@ -38,13 +38,13 @@ public class SMController {
     }
 
     @PutMapping("/{orderNumber}/validateOrder")
-    public String validateOrder(@PathVariable int orderNumber, @RequestParam String decision) {
-        return smService.validateOrder(orderNumber, decision);
+    public String validateOrder(@PathVariable int orderNumber) {
+        return smService.validateOrder(orderNumber);
     }
 
-    @GetMapping("/{orderNumber}/createOrderDecision")
-    public String createOrderDecision(@PathVariable int orderNumber) {
-        return smService.createOrderDecision(orderNumber);
+    @PutMapping("/{orderNumber}/orderDecision")
+    public String createOrderDecision(@PathVariable int orderNumber, @RequestParam String decision) {
+        return smService.createOrderDecision(orderNumber, decision);
     }
 
 

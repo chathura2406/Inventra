@@ -119,65 +119,55 @@ public class SMService {
         return "Order not found!";
     }
 
-    public String validateOrder(int orderNumber, String decision) {
+    public String validateOrder(int orderNumber) {
         // First check if it's a purchase order
         Optional<PurchaseOrders> optionalPurchaseOrder = purchaseOrdersRepo.findById(orderNumber);
         if (optionalPurchaseOrder.isPresent()) {
             PurchaseOrders order = optionalPurchaseOrder.get();
             order.setStatus("VALIDATED");
             purchaseOrdersRepo.save(order);
-
-            // Save the decision
-            OrderDecision orderDecision = new OrderDecision();
-            orderDecision.setPoNumber(order.getPoNumber());
-            orderDecision.setDecision(decision);
-            orderDecision.setType(OrderDecision.Type.PURCHASE);
-            orderDecision.setDate(new Date());
-            orderDecisionRepo.save(orderDecision);
-
-            return "Purchase Order " + orderNumber + " has been validated with decision: " + decision;
+            return "Purchase Order " + orderNumber + " has been validated.";
         }
-
+    
         // If not a purchase order, check if it's a sell order
         Optional<SellOrders> optionalSellOrder = sellOrdersRepo.findById(orderNumber);
         if (optionalSellOrder.isPresent()) {
             SellOrders order = optionalSellOrder.get();
             order.setStatus("VALIDATED");
             sellOrdersRepo.save(order);
+            return "Sell Order " + orderNumber + " has been validated.";
+        }
+    
+        return "Order not found!";
+    }
 
-            // Save the decision
+    public String createOrderDecision(int orderNumber, String decision) {
+        // First check if it's a purchase order
+        Optional<PurchaseOrders> optionalPurchaseOrder = purchaseOrdersRepo.findById(orderNumber);
+        if (optionalPurchaseOrder.isPresent()) {
             OrderDecision orderDecision = new OrderDecision();
-            orderDecision.setSoNumber(order.getSoNumber());
+            orderDecision.setPoNumber(orderNumber);
+            orderDecision.setDecision(decision);
+            orderDecision.setType(OrderDecision.Type.PURCHASE);
+            orderDecision.setDate(new Date());
+            orderDecisionRepo.save(orderDecision);
+            return "Purchase Order Decision: " + decision;
+        }
+    
+        // If not a purchase order, check if it's a sell order
+        Optional<SellOrders> optionalSellOrder = sellOrdersRepo.findById(orderNumber);
+        if (optionalSellOrder.isPresent()) {
+            OrderDecision orderDecision = new OrderDecision();
+            orderDecision.setSoNumber(orderNumber);
             orderDecision.setDecision(decision);
             orderDecision.setType(OrderDecision.Type.SELL);
             orderDecision.setDate(new Date());
             orderDecisionRepo.save(orderDecision);
-
-            return "Sell Order " + orderNumber + " has been validated with decision: " + decision;
+            return "Sell Order Decision: " + decision;
         }
-
+    
         return "Order not found!";
     }
-
-    public String createOrderDecision(int orderNumber) {
-        // First check if it's a purchase order
-        Optional<OrderDecision> purchaseDecision = orderDecisionRepo.findByPoNumber(orderNumber);
-        if (purchaseDecision.isPresent()) {
-            OrderDecision decision = purchaseDecision.get();
-            return "Purchase Order Decision: " + decision.getDecision();
-        }
-
-        // If not a purchase order, check if it's a sell order
-        Optional<OrderDecision> sellDecision = orderDecisionRepo.findBySoNumber(orderNumber);
-        if (sellDecision.isPresent()) {
-            OrderDecision decision = sellDecision.get();
-            return "Sell Order Decision: " + decision.getDecision();
-        }
-
-        return "No decision recorded for order " + orderNumber;
-    }
-
-
 
 
 }

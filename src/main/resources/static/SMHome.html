@@ -80,7 +80,7 @@
         <tr>
             <th>Order Number</th>
             <th>Item Code</th>
-            <th>Quantity</th>
+            <th>Order Check</th>
             <th>Action</th>
         </tr>
         </thead>
@@ -111,6 +111,17 @@
 <!-- HTML (Message Box) -->
 <div id="messageBox"></div>
 
+<!-- Add this modal HTML after the messageBox div -->
+<div id="decisionModal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+    background-color: white; padding: 20px; border: 1px solid #ddd; box-shadow: 0 0 10px rgba(0,0,0,0.5);">
+    <h3>Enter Decision</h3>
+    <textarea id="decisionInput" rows="4" cols="50" placeholder="Enter your decision here..."></textarea>
+    <div style="margin-top: 10px;">
+        <button onclick="submitDecision()">Validate</button>
+        <button onclick="closeModal()">Back</button>
+    </div>
+</div>
+
 <!-- JavaScript (Functions for navigation and fetching data) -->
 <script>
     const apiUrl = 'http://localhost:8080/api/v1';
@@ -135,6 +146,8 @@
         loadRejectedOrders();
     }
 
+    let currentOrderNumber = null;
+
     async function loadPendingOrders() {
         const response = await fetch(`${apiUrl}/orders/pending`);
         const orders = await response.json();
@@ -144,13 +157,16 @@
         orders.forEach(order => {
             const row = `
                 <tr>
-                    <td>${order.poNumber}</td>
+                    <td>${order.poNumber || order.soNumber}</td>
                     <td>${order.itemCode}</td>
-                    <td>${order.quantity}</td>
-                    <td><button onclick="validateOrder(${order.poNumber})">Validate</button></td>
+                    <td id="check-${order.poNumber || order.soNumber}">Checking order...</td>
+                    <td><button onclick="validateOrder(${order.poNumber || order.soNumber})">Validate</button></td>
                 </tr>
             `;
             ordersBody.innerHTML += row;
+            
+            // Automatically check the order and display the message
+            checkOrder(order.poNumber || order.soNumber);
         });
     }
 
@@ -175,13 +191,48 @@
         });
     }
 
-    async function validateOrder(poNumber) {
-        const response = await fetch(`${apiUrl}/${poNumber}/validateOrder`, {
+    async function validateOrder(orderNumber) {
+        currentOrderNumber = orderNumber;
+        document.getElementById('decisionModal').style.display = 'block';
+    }
+
+    async function submitDecision() {
+        const decision = document.getElementById('decisionInput').value;
+        if (!decision) {
+            showMessage("Please enter a decision");
+            return;
+        }
+
+        // First create the order decision
+        const decisionResponse = await fetch(`${apiUrl}/${currentOrderNumber}/orderDecision?decision=${encodeURIComponent(decision)}`, {
+            method: 'PUT'
+        });
+        const decisionMessage = await decisionResponse.text();
+
+        // Then validate the order
+        const validateResponse = await fetch(`${apiUrl}/${currentOrderNumber}/validateOrder`, {
+            method: 'PUT'
+        });
+        const validateMessage = await validateResponse.text();
+
+        showMessage(decisionMessage + " " + validateMessage);
+        closeModal();
+        loadPendingOrders();
+    }
+
+    function closeModal() {
+        document.getElementById('decisionModal').style.display = 'none';
+        document.getElementById('decisionInput').value = '';
+        currentOrderNumber = null;
+    }
+
+    async function checkOrder(orderNumber) {
+        const response = await fetch(`${apiUrl}/${orderNumber}/checkOrder`, {
             method: 'PUT'
         });
         const message = await response.text();
-        showMessage(message);
-        loadPendingOrders();
+        // Update the message in the table cell
+        document.getElementById(`check-${orderNumber}`).innerText = message;
     }
 
     async function deleteRejectedOrder(poNumber) {
