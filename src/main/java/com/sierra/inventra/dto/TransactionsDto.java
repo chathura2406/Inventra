@@ -19,7 +19,7 @@ public class TransactionsDto {
     private String type;
     private LocalDate date;
 
-           // Orders table`
+           // PurchaseOrders table`
     private String supName;
     private String itemName;
     private int itemCode;

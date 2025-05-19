@@ -25,11 +25,11 @@ public class Inventory {
 
     @OneToOne
     @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
-    private Orders purchaseOrder;
+    private PurchaseOrders purchaseOrder;
 
     @ManyToOne
     @JoinColumn(name = "itemCode", referencedColumnName = "itemCode")
-    private Orders itemCode;
+    private PurchaseOrders itemCode;
 
     private int soNumber;
 

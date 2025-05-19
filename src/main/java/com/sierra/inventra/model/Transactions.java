@@ -22,7 +22,7 @@ public class Transactions {
 
     @OneToOne
     @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
-    private Orders purchaseOrder;
+    private PurchaseOrders purchaseOrder;
 
 
     private int soNumber;

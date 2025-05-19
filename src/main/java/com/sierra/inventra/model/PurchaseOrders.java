@@ -12,18 +12,21 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Data
 
-public class Orders {
+public class PurchaseOrders {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-incrementing strategy
     private int poNumber;
 
-    @Column(name = "sup_name")
-    private String supName;
 
-    private String supAddress;
-    private int supVAT;
-    private int itemCode;
-    private String itemName;
+    @ManyToOne
+    @JoinColumn(name = "supVat", referencedColumnName = "supVat")
+    private Supplier supplier;
+
+    @ManyToOne
+    @JoinColumn(name = "itemCode", referencedColumnName = "itemCode")
+    private Stocks itemCode;
+
+
     private int quantity;
     private int rate;
     private int totalAmount;

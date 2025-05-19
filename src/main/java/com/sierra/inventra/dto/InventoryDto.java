@@ -20,6 +20,13 @@ public class InventoryDto {
     private String date;
 
 //    order table
+    private int quantity;
+
+    //Stock table
+    private String itemName;
+
+    //supplier table
+    private String supName;
 
 
 }

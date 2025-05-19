@@ -2,7 +2,11 @@ package com.sierra.inventra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sierra.inventra.dto.ConfirmOrdersDto;
+import com.itextpdf.text.*;
+import com.itextpdf.text.pdf.PdfPTable;
+import com.itextpdf.text.pdf.PdfWriter;
+import com.sierra.inventra.dto.InventoryDto;
+import com.sierra.inventra.dto.PurchaseOrderDto;
 import com.sierra.inventra.dto.StockDto;
 import com.sierra.inventra.dto.TransactionsDto;
 import com.sierra.inventra.model.*;
@@ -16,8 +20,10 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -34,7 +40,7 @@ public class SKService {
     private StockRepo stockRepo;
 
     @Autowired
-    private OrderRepo orderRepo;
+    private PurchaseOrderRepo purchaseOrderRepo;
 
     @Autowired
     private InventoryRepo inventoryRepo;
@@ -54,22 +60,38 @@ public class SKService {
     }
 
 
-    public List<TransactionsDto> getSettledOrders() {
-        List<Transactions> settledOrders = transactionRepo.findAll();                   //get all orders from the transaction table
-        List<TransactionsDto> result = new ArrayList<>();                                 //Create dto instance to save merged data from both Orders and transaction table
+    public List<PurchaseOrderDto> getSettledOrders() {
 
-        for (Transactions settle : settledOrders) {                                     //Looping through every order in the transaction List
-            TransactionsDto settleDto = modelMapper.map(settle, TransactionsDto.class);
+        List<PurchaseOrders> settledOrders  = purchaseOrderRepo.findByStatus("SETTLED");                //get all orders from the ConfirmOrder table
+        List<PurchaseOrderDto> result = new ArrayList<>();                                 //Create dto instance to save merged data from both Orders and ConfirmOrders table
 
-            // Fetch related order details using a foreign key
-            Orders order = settle.getPurchaseOrder();
+        for (PurchaseOrders settle  : settledOrders) {                                     //Looping through every order in the confirmOrders List
 
-            if (order != null) {
-                settleDto.setSupName(order.getSupName());
-                settleDto.setItemName(order.getItemName());
-                settleDto.setTotalAmount(order.getTotalAmount());
-                settleDto.setQuantity(order.getQuantity());
-                settleDto.setPoNumber(order.getPoNumber());
+            PurchaseOrderDto settleDto = new PurchaseOrderDto();
+
+            // Map simple fields from PurchaseOrders
+            settleDto.setPoNumber(settle.getPoNumber());
+            settleDto.setQuantity(settle.getQuantity());
+            settleDto.setRate(settle.getRate());
+            settleDto.setTotalAmount(settle.getTotalAmount());
+            settleDto.setDate(settle.getDate());
+            settleDto.setStatus(settle.getStatus());
+
+
+            // Map fields from related Supplier
+            Supplier supplier = settle.getSupplier();
+            if (supplier != null) {
+                settleDto.setSupVAT(supplier.getSupVat());
+                settleDto.setSupName(supplier.getSupName());
+                settleDto.setSupAddress(supplier.getSupAddress());
+
+            }
+
+            // Map fields from related Stocks
+            Stocks item = settle.getItemCode();
+            if (item != null) {
+                settleDto.setItemCode(item.getItemCode());
+                settleDto.setItemName(item.getItemName());
             }
 
             result.add(settleDto);
@@ -91,29 +113,41 @@ public class SKService {
         return stockDto;
     }
 
+    public StockDto updateStocks(StockDto stockDto, int itemCode) {
+        Stocks existingStock = stockRepo.findById(itemCode)
+                .orElseThrow(() -> new RuntimeException("Stock item not found with itemCode: " + itemCode));
+
+        existingStock.setItemName(stockDto.getItemName());
+        existingStock.setInStock(stockDto.getInStock());
+        existingStock.setMaxStock(stockDto.getMaxStock ());
+
+
+        Stocks updatedStock = stockRepo.save(existingStock);
+        return modelMapper.map(updatedStock, StockDto.class);
+    }
+
+    public void deleteStock(int itemCode) {
+        stockRepo.deleteById(itemCode);
+    }
+
+
 
     @Transactional
     public String finalizeOrder(int poNumber, LocalDate date) {
         try {
-            //find the order by poNumber
-            List<Transactions> transactions = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
-            if (transactions.isEmpty()) {
-                return "Order " + poNumber + " not found";
-            }
 
-            Transactions transaction = transactions.get(0);
-            Orders order = transaction.getPurchaseOrder();
-            if (order == null) {
-                return "PurchaseOrder not linked to ConfirmOrder";
-            }
+            //Use getTransactionAndOrderByPoNumber() function to get the transaction and order details for the given poNumber
+            List<Object> result = getTransactionAndOrderByPoNumber(poNumber);
+            Transactions transaction = (Transactions) result.get(0);
+            PurchaseOrders order = (PurchaseOrders) result.get(1);
+
 
             //Update the status of the Order table as FINALIZED
             order.setStatus("FINALIZED");
-            orderRepo.save(order);
+            purchaseOrderRepo.save(order);
 
             //Update the Stock table
-            Stocks stock = stockRepo.findById(order.getItemCode()).get();
-            stock.setItemCode(order.getItemCode());
+            Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
             stock.setInStock(stock.getInStock() + order.getQuantity());
 //          order.setlastUpdated(date);
             stockRepo.save(stock);
@@ -126,8 +160,7 @@ public class SKService {
             inventory.setDate(date);
             inventoryRepo.save(inventory);
 
-            //Delete the order from the transaction table
-            transactionRepo.delete(transaction);
+
 
             return "Order " + poNumber + " has been SETTLED.";
         } catch (Exception e) {
@@ -138,25 +171,19 @@ public class SKService {
 
 
     @Transactional
-    public String rejectOrder(int poNumber){
+    public String rejectOrder(int poNumber, LocalDate date){
 
         try {
-            //find the order by poNumber
-            List<Transactions> transactions = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
-            if (transactions.isEmpty()) {
-                return "Order " + poNumber + " not found";
-            }
 
-            //get the relevant details from the order table
-            Transactions transaction = transactions.get(0);
-            Orders order = transaction.getPurchaseOrder();
-            if (order == null) {
-                return "PurchaseOrder not linked to ConfirmOrder";
-            }
+            //Use getTransactionAndOrderByPoNumber() function to get the transaction and order details for the given poNumber
+            List<Object> result = getTransactionAndOrderByPoNumber(poNumber);
+            Transactions transaction = (Transactions) result.get(0);
+            PurchaseOrders order = (PurchaseOrders) result.get(1);
+
 
             //Update the status of the Order table as REJECTED
             order.setStatus("REJECTED");
-            orderRepo.save(order);
+            purchaseOrderRepo.save(order);
 
             // Map the order to RejectOrders and set additional fields
             RejectOrders rejectOrder = new RejectOrders();
@@ -164,10 +191,9 @@ public class SKService {
             rejectOrder.setRejectedBy("SK");   //Set the person rejecting the order
 
             rejectOrder.setPurchaseOrder(order);
-//            rejectOrder.setDate(date);
+            rejectOrder.setDate(date);
             rejectRepo.save(rejectOrder);
 
-            transactionRepo.delete(transaction);
 
 
 
@@ -183,32 +209,35 @@ public class SKService {
 
     }
 
-
     public void rejectReason(int poNumber, String reason) {
-        //Add order details to rejectOrders
-        RejectOrders rejectOrder = rejectRepo.findById(poNumber).get();
+        // find the order by poNumber
+        List<RejectOrders> rjOrders = rejectRepo.findByPurchaseOrder_PoNumber(poNumber);
+        if (rjOrders.isEmpty()) {
+            throw new RuntimeException("Order " + poNumber + " not found");
+        }
 
-        rejectOrder.setReason(reason);
+        RejectOrders rjOrder = rjOrders.get(0);
+        PurchaseOrders order = rjOrder.getPurchaseOrder();
+        if (order == null) {
+            throw new RuntimeException("PurchaseOrder(FK) not linked to RejectOrder");
+        }
 
+        // No need to look up again - just use the rjOrder we already have
+        rjOrder.setReason(reason);
+        rejectRepo.save(rjOrder);
     }
+
 
 
 
     public String generateAIRejectionReason(int poNumber) {
 
-        //find the order by poNumber
-        List<Transactions> transactions = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
-        if (transactions.isEmpty()) {
-            return "Order " + poNumber + " not found";
-        }
+        //Use getTransactionAndOrderByPoNumber() function to get the transaction and order details for the given poNumber
+        List<Object> result = getTransactionAndOrderByPoNumber(poNumber);
+        PurchaseOrders order = (PurchaseOrders) result.get(1);
 
-        Transactions transaction = transactions.get(0);
-        Orders order = transaction.getPurchaseOrder();
-        if (order == null) {
-            return "PurchaseOrder not linked to ConfirmOrder";
-        }
-
-        Stocks stock = stockRepo.findById(order.getItemCode()).get();
+        //Retrieving the stock table details from the respective item code of the order
+        Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
 
         String prompt = String.format(
                 "Assume that you are the StoreKeeper in this inventory project."
@@ -232,8 +261,8 @@ public class SKService {
                         + "If theres no reason to reject this order please just return this sentence 'Couldn't find any reasons'"
                         + "Focus on inventory constraints. Be concise and should be able to deliver the response within a one paragraph (Maximum 3 sentence).",
                 order.getPoNumber(),
-                order.getItemName(),
-                order.getItemCode(),
+                order.getItemCode().getItemName(),
+                order.getItemCode().getItemCode(),
                 order.getQuantity(),
 
                 stock.getItemCode(),
@@ -282,6 +311,110 @@ public class SKService {
             e.printStackTrace();
             return "Error generating reason: " + e.getMessage();
         }
+    }
+
+    private List<Object> getTransactionAndOrderByPoNumber(int poNumber) {
+        List<Transactions> transactions = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
+        if (transactions.isEmpty()) {
+            throw new RuntimeException("Order " + poNumber + " not found");
+        }
+
+        Transactions transaction = transactions.get(0);
+        PurchaseOrders order = transaction.getPurchaseOrder();
+        if (order == null) {
+            throw new RuntimeException("PurchaseOrder not linked to ConfirmOrder");
+        }
+
+        return Arrays.asList(transaction, order);
+    }
+
+
+    public byte[] generatePdf(int poNumber) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        try {
+            Document document = new Document();
+            PdfWriter.getInstance(document, out);
+            document.open();
+
+            // Add title
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18);
+            Paragraph title = new Paragraph("Good Receive Note", titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+            document.add(new Paragraph("\n"));
+
+            // Fetch products from the database
+//            List<PurchaseOrders> products = orderRepo.findAll();
+            PurchaseOrders order = purchaseOrderRepo.findById(poNumber).orElseThrow();
+
+            // Create a table
+            PdfPTable table = new PdfPTable(7);
+            table.setWidthPercentage(100);
+            table.setSpacingBefore(10f);
+            table.setSpacingAfter(10f);
+            table.setWidths(new float[]{1f, 3f, 1f, 2f, 1f, 1f, 1f});
+
+            // Add table headers
+            Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
+            String[] headers = {
+                    "PO Number", "Supplier Name", "Supplier Address", "Supplier VAT Number",
+                    "Item Code", "Item Name", "Quantity", "Rate(LKR)", "Total Amount(LKR)"
+            };
+
+            // Add data row
+            Object[] rowData = {
+                    order.getPoNumber(),
+//                    order.getSupName(),
+                    order.getItemCode(),
+//                    order.getItemName(),
+                    order.getQuantity(),
+                    order.getRate(),
+                    order.getTotalAmount()
+            };
+
+
+            for (Object value : rowData) {
+                table.addCell(value != null ? value.toString() : "N/A");
+            }
+
+            document.add(table);
+            document.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return out.toByteArray();
+
+    }
+
+    public List<InventoryDto> getInventory() {
+        List<Inventory> inventoryMov = inventoryRepo.findAll();
+        List<InventoryDto> result = new ArrayList<>();
+
+        for (Inventory inv : inventoryMov) {
+            InventoryDto invdto = new InventoryDto();
+
+
+            // Map nested objects with null checks
+            if (inv.getPurchaseOrder() != null) {
+                PurchaseOrders order = inv.getPurchaseOrder();
+                invdto.setQuantity(order.getQuantity());
+                invdto.setPoNumber(order.getPoNumber());
+
+                if (order.getSupplier() != null) {
+                    invdto.setSupName(order.getSupplier().getSupName());
+                }
+
+                if (order.getItemCode() != null) {
+                    invdto.setItemName(order.getItemCode().getItemName());
+                }
+            }
+
+            result.add(invdto);
+        }
+
+        return result;
     }
 
 
