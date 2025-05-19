@@ -17,7 +17,7 @@ public class DataInitializer {
                 User admin = new User();
                 admin.setUsername("admin");
                 admin.setEmail("admin@inventra.com");
-                admin.setPassword(passwordEncoder.encode("admin123"));
+                admin.setHash_password(passwordEncoder.encode("admin123"));
                 admin.setRole(Role.COO);
                 admin.setFirstName("System");
                 admin.setLastName("Admin");

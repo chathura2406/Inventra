@@ -2,6 +2,7 @@ package com.inventra.inventorymanagement.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import java.util.List;
 
 @Entity
 @Data
@@ -13,7 +14,7 @@ import lombok.*;
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Enumerated(EnumType.STRING)
     private Role role;
@@ -21,15 +22,20 @@ public class User {
     private String firstName;
     private String lastName;
 
-    @Column(unique = true)
+    @Column(length = 100, unique = true, nullable = false)
     private String email;
 
-    @Column(unique = true)
+    @Column(length = 50, unique = true, nullable = false)
     private String username;
 
-    private String password;
+    @Column(length = 255, nullable = false)
+    private String hash_password;
 
     private String phoneNumber;
 
     private String address;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    private List<LoginHistory> loginHistories;
+
 }
