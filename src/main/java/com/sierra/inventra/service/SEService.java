@@ -1,11 +1,18 @@
 package com.sierra.inventra.service;
 
-import com.sierra.inventra.dto.OrderDto;
-import com.sierra.inventra.model.Orders;
-import com.sierra.inventra.repo.OrderRepo;
+import com.sierra.inventra.dto.CustomerDto;
+import com.sierra.inventra.dto.PurchaseOrderDto;
+import com.sierra.inventra.dto.SellOrderDto;
+import com.sierra.inventra.dto.SupplierDto;
+import com.sierra.inventra.model.Customer;
+import com.sierra.inventra.model.PurchaseOrders;
+import com.sierra.inventra.model.SellOrders;
+import com.sierra.inventra.model.Supplier;
+import com.sierra.inventra.repo.CustomerRepo;
+import com.sierra.inventra.repo.PurchaseOrderRepo;
+import com.sierra.inventra.repo.SellOrderRepo;
+import com.sierra.inventra.repo.SupplierRepo;
 import com.itextpdf.text.*;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +33,10 @@ import java.util.stream.Collectors;
 public class SEService {
 
     @Autowired
-    private OrderRepo orderRepository;
+    private PurchaseOrderRepo purchaseOrderRepository;
+
+    @Autowired
+    private SupplierRepo supplierRepo;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -45,72 +55,119 @@ public class SEService {
         );
     }
 
-    // Method to Add a New Purchase Order (updated to handle item code-name)
-    public OrderDto addPurchaseOrder(OrderDto orderDto) {
-        // The itemCode and itemName are already split in the frontend
-        Orders order = modelMapper.map(orderDto, Orders.class);
-        order.setStatus("PENDING"); // Ensure status is set
-        Orders savedOrder = orderRepository.save(order);
-        return modelMapper.map(savedOrder, OrderDto.class);
+    public PurchaseOrderDto addPurchaseOrder(PurchaseOrderDto purchaseOrderDto) {
+        // Validate input
+        if (purchaseOrderDto.getSupplier() == null) {
+            throw new IllegalArgumentException("Supplier information is required");
+        }
+
+        SupplierDto supplierDto = purchaseOrderDto.getSupplier();
+        if (supplierDto.getSupVAT() == null) {
+            throw new IllegalArgumentException("Supplier VAT/NIC number is required");
+        }
+
+        // Handle supplier - create new or update existing
+        Supplier supplier;
+        Optional<Supplier> existingSupplier = supplierRepo.findById(supplierDto.getSupVAT());
+
+        if (existingSupplier.isPresent()) {
+            // Existing supplier - update details
+            supplier = existingSupplier.get();
+            supplier.setSupName(supplierDto.getSupName());
+            supplier.setSupAddress(supplierDto.getSupAddress());
+            supplier.setSupEmail(supplierDto.getSupEmail());
+            supplier.setSupAccountNumber(supplierDto.getSupAccountNumber());
+            supplier.setSupAccountBranch(supplierDto.getSupAccountBranch());
+        } else {
+            // New supplier - create from DTO
+            supplier = modelMapper.map(supplierDto, Supplier.class);
+        }
+
+        // Save supplier (will update if exists due to @Id)
+        supplier = supplierRepo.save(supplier);
+
+        // Create the order
+        PurchaseOrders order = modelMapper.map(purchaseOrderDto, PurchaseOrders.class);
+        order.setSupplier(supplier);
+        order.setStatus("PENDING");
+
+        PurchaseOrders savedOrder = purchaseOrderRepository.save(order);
+        return modelMapper.map(savedOrder, PurchaseOrderDto.class);
     }
 
-    // Rest of the methods remain exactly the same
+    @Transactional
     public boolean deletePendingOrder(Integer poNumber) {
-        Optional<Orders> orderOptional = orderRepository.findById(poNumber);
-        if (orderOptional.isPresent()) {
-            Orders order = orderOptional.get();
-            if ("pending".equalsIgnoreCase(order.getStatus())) {
-                orderRepository.deleteById(poNumber);
-                return true;
-            }
-        }
-        return false;
+        int rowsAffected = purchaseOrderRepository.deleteIfPending(poNumber);
+        return rowsAffected > 0;
     }
+
+
+
 
     public byte[] generatePdf(Integer poNumber) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
         try {
-            Document document = new Document();
+            Document document = new Document(PageSize.A4, 50, 50, 50, 50);
             PdfWriter.getInstance(document, out);
             document.open();
 
-            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18);
-            Paragraph title = new Paragraph("Product Inventory Report", titleFont);
-            title.setAlignment(Element.ALIGN_CENTER);
-            document.add(title);
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 20);
+            Font sectionHeaderFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
+            Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 11);
+            Font boldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
+
+            // Top-right: INVOICE
+            Paragraph invoiceTitle = new Paragraph("INVOICE", titleFont);
+            invoiceTitle.setAlignment(Element.ALIGN_RIGHT);
+            document.add(invoiceTitle);
             document.add(new Paragraph("\n"));
 
-            List<Orders> products = orderRepository.findAll();
+            // Fetch order data
+            PurchaseOrders order = purchaseOrderRepository.findByPoNumber(poNumber);
 
-            PdfPTable table = new PdfPTable(9);
-            table.setWidthPercentage(100);
-            table.setSpacingBefore(10f);
-            table.setSpacingAfter(10f);
-            table.setWidths(new float[]{1f, 3f, 3f, 1f, 1f, 2f, 1f, 1f, 1f});
+            // --- ISSUED TO ---
+            document.add(new Paragraph("ISSUED TO:", sectionHeaderFont));
+            document.add(new Paragraph(order.getSupplier().getSupName(), normalFont));
+            document.add(new Paragraph(order.getSupplier().getSupAddress(), normalFont));
+            document.add(new Paragraph("VAT No: " + order.getSupplier().getSupVat(), normalFont));
+            document.add(new Paragraph("\n"));
 
-            Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
-            String[] headers = {"PO Number", "Supplier Name", "Supplier Address", "Supplier VAT Number",
-                    "Item Code", "Item Name", "Quantity", "Rate(LKR)", "Total Amount(LKR)"};
+            // --- PAY TO ---
+            document.add(new Paragraph("PAY TO:", sectionHeaderFont));
+            document.add(new Paragraph("Your Company Name", normalFont));
+            document.add(new Paragraph("Your Company Address", normalFont));
+            document.add(new Paragraph("Bank Account No: 0123 4567 8901", normalFont));
+            document.add(new Paragraph("\n"));
 
-            for (String header : headers) {
-                PdfPCell cell = new PdfPCell(new Phrase(header, headerFont));
-                table.addCell(cell);
-            }
+            // --- INVOICE DETAILS ---
+            document.add(new Paragraph("INVOICE NO: " + order.getPoNumber(), normalFont));
+            document.add(new Paragraph("DATE: " + LocalDate.now().toString(), normalFont));
+            document.add(new Paragraph("DUE DATE: " + LocalDate.now().plusDays(30).toString(), normalFont));
+            document.add(new Paragraph("\n"));
 
-            for (Orders product : products) {
-                table.addCell(String.valueOf(product.getPoNumber()));
-                table.addCell(product.getSupName());
-                table.addCell(product.getSupAddress());
-                table.addCell(String.valueOf(product.getSupVAT()));
-                table.addCell(String.valueOf(product.getItemCode()));
-                table.addCell(product.getItemName());
-                table.addCell(String.valueOf(product.getQuantity()));
-                table.addCell(String.valueOf(product.getRate()));
-                table.addCell(String.valueOf(product.getTotalAmount()));
-            }
+            // --- ITEM DETAILS ---
+            document.add(new Paragraph("DESCRIPTION", sectionHeaderFont));
+            document.add(new Paragraph("Item Code: " + order.getItemCode(), normalFont));
+            document.add(new Paragraph("Item Name: " + order.getItemName(), normalFont));
+            document.add(new Paragraph("Quantity: " + order.getQuantity(), normalFont));
+            document.add(new Paragraph("Unit Price: LKR " + order.getRate(), normalFont));
+            document.add(new Paragraph("Total: LKR " + order.getTotalAmount(), normalFont));
+            document.add(new Paragraph("\n"));
 
-            document.add(table);
+            // --- TOTALS ---
+            double subtotal = order.getTotalAmount();
+            double tax = subtotal * 0.10;
+            double total = subtotal + tax;
+
+            document.add(new Paragraph("SUBTOTAL: LKR " + String.format("%.2f", subtotal), boldFont));
+            document.add(new Paragraph("TAX (10%): LKR " + String.format("%.2f", tax), boldFont));
+            document.add(new Paragraph("TOTAL: LKR " + String.format("%.2f", total), titleFont));
+
+            document.add(new Paragraph("\n\n"));
+            document.add(new Paragraph("_________________________", normalFont));
+            document.add(new Paragraph("Authorized Signature", normalFont));
+
             document.close();
         } catch (Exception e) {
             e.printStackTrace();
@@ -120,23 +177,23 @@ public class SEService {
     }
 
 
-    public OrderDto getOrderById(Integer poNumber) {
-        Orders order = orderRepository.findById(poNumber)
+    public PurchaseOrderDto getOrderById(Integer poNumber) {
+        PurchaseOrders order = purchaseOrderRepository.findById(poNumber)
                 .orElseThrow(() -> new RuntimeException("Order not found with PO Number: " + poNumber));
 
-        OrderDto orderDto = modelMapper.map(order, OrderDto.class);
+        PurchaseOrderDto purchaseOrderDto = modelMapper.map(order, PurchaseOrderDto.class);
 
         // Combine item code and name for the dropdown selection
-        orderDto.setItemSelection(order.getItemCode() + " - " + order.getItemName());
+        purchaseOrderDto.setItemSelection(order.getItemCode() + " - " + order.getItemName());
 
-        return orderDto;
+        return purchaseOrderDto;
     }
 
-    public List<OrderDto> getAllOrders() {
-        List<Orders> orders = orderRepository.findAll();
+    public List<PurchaseOrderDto> getAllOrders() {
+        List<PurchaseOrders> orders = purchaseOrderRepository.findAll();
         return orders.stream()
                 .map(order -> {
-                    OrderDto dto = modelMapper.map(order, OrderDto.class);
+                    PurchaseOrderDto dto = modelMapper.map(order, PurchaseOrderDto.class);
                     // Format item for display
                     dto.setItemDisplay(order.getItemCode() + " - " + order.getItemName());
                     return dto;
@@ -145,9 +202,9 @@ public class SEService {
     }
 
 
-    public List<OrderDto> getFilteredOrders(String status, LocalDate startDate, LocalDate endDate) {
+    public List<PurchaseOrderDto> getFilteredOrders(String status, LocalDate startDate, LocalDate endDate) {
         // Create base query specification
-        Specification<Orders> spec = Specification.where(null);
+        Specification<PurchaseOrders> spec = Specification.where(null);
 
         // Add status filter if provided
         if (status != null && !status.trim().isEmpty()) {
@@ -169,11 +226,11 @@ public class SEService {
         }
 
         // Execute query and convert results to DTOs
-        List<Orders> filteredOrders = orderRepository.findAll((Sort) spec);
+        List<PurchaseOrders> filteredOrders = purchaseOrderRepository.findAll((Sort) spec);
 
         return filteredOrders.stream()
                 .map(order -> {
-                    OrderDto dto = modelMapper.map(order, OrderDto.class);
+                    PurchaseOrderDto dto = modelMapper.map(order, PurchaseOrderDto.class);
                     // Format item for display
                     dto.setItemDisplay(order.getItemCode() + " - " + order.getItemName());
                     return dto;
@@ -181,16 +238,262 @@ public class SEService {
                 .collect(Collectors.toList());
     }
 
-    public OrderDto updateOrder(Integer poNumber, OrderDto orderDto) {
-        Orders existingOrder = orderRepository.findById(poNumber)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+    public PurchaseOrderDto updatePurchaseOrderByPoNumber(int poNumber, PurchaseOrderDto purchaseOrderDto) {
+        // 1. Fetch existing order (MUST DO THIS)
+        PurchaseOrders existingOrder = purchaseOrderRepository.findByPoNumber(poNumber);
+        if (existingOrder == null) {
+            throw new IllegalArgumentException("Order not found for PO Number: " + poNumber);
+        }
 
-        // Update fields - add your business logic here
-        existingOrder.setSupName(orderDto.getSupName());
-        existingOrder.setSupAddress(orderDto.getSupAddress());
-        // ... other fields ...
+        // 2. Ensure only PENDING orders are updated
+        if (!"PENDING".equalsIgnoreCase(existingOrder.getStatus())) {
+            throw new IllegalStateException("Only PENDING orders can be updated");
+        }
 
-        Orders savedOrder = orderRepository.save(existingOrder);
-        return modelMapper.map(savedOrder, OrderDto.class);
+        // 3. Update supplier (reuse existing or fetch)
+        SupplierDto supplierDto = purchaseOrderDto.getSupplier();
+        Supplier supplier = supplierRepo.findById(supplierDto.getSupVAT())
+                .orElse(new Supplier());
+
+        supplier.setSupVat(supplierDto.getSupVAT());
+        supplier.setSupName(supplierDto.getSupName());
+        supplier.setSupAddress(supplierDto.getSupAddress());
+        supplier.setSupEmail(supplierDto.getSupEmail());
+        supplier.setSupAccountNumber(supplierDto.getSupAccountNumber());
+        supplier.setSupAccountBranch(supplierDto.getSupAccountBranch());
+
+        supplier = supplierRepo.save(supplier); // Save and reassign
+
+        // 4. Set updated fields — DO NOT TOUCH poNumber
+        existingOrder.setSupplier(supplier);
+        existingOrder.setItemCode(purchaseOrderDto.getItemCode());
+        existingOrder.setItemName(purchaseOrderDto.getItemName());
+        existingOrder.setQuantity(purchaseOrderDto.getQuantity());
+        existingOrder.setRate(purchaseOrderDto.getRate().intValue());
+        existingOrder.setTotalAmount(purchaseOrderDto.getTotalAmount().intValue());
+
+        if (purchaseOrderDto.getOrderDate() != null) {
+            existingOrder.setOrderDate(purchaseOrderDto.getOrderDate());
+        }
+
+        if (purchaseOrderDto.getStatus() != null) {
+            existingOrder.setStatus(purchaseOrderDto.getStatus());
+        }
+
+        // 5. This WILL update the record, NOT insert
+        PurchaseOrders savedOrder = purchaseOrderRepository.save(existingOrder);
+
+        // 6. Return mapped result
+        return modelMapper.map(savedOrder, PurchaseOrderDto.class);
     }
+
+    @Autowired
+    private SellOrderRepo sellOrderRepo;
+
+    @Autowired
+    private CustomerRepo customerRepo;
+
+
+    // Method to get all available item options for dropdown
+    public List<String> getSellItemOptions() {
+        return Arrays.asList(
+                "S001 - Product A",
+                "S002 - Product B",
+                "S003 - Product C",
+                "S004 - Product D",
+                "S005 - Product E"
+        );
+    }
+
+    public SellOrderDto addSellOrder(SellOrderDto sellOrderDto) {
+        // Validate input
+        if (sellOrderDto.getCustomer() == null) {
+            throw new IllegalArgumentException("Customer information is required");
+        }
+
+        // Handle customer - create new or update existing
+        Customer customer = modelMapper.map(sellOrderDto.getCustomer(), Customer.class);
+        customer = customerRepo.save(customer);
+
+        // Create the order
+        SellOrders order = modelMapper.map(sellOrderDto, SellOrders.class);
+        order.setCustomer(customer);
+        order.setStatus("PENDING");
+
+        if (order.getOrderDate() == null) {
+            order.setOrderDate(LocalDate.now());
+        }
+
+        SellOrders savedOrder = sellOrderRepo.save(order);
+        return modelMapper.map(savedOrder, SellOrderDto.class);
+    }
+
+    public List<SellOrderDto> getAllSellOrders() {
+        List<SellOrders> orders = sellOrderRepo.findAll();
+        return orders.stream()
+                .map(order -> modelMapper.map(order, SellOrderDto.class))
+                .collect(Collectors.toList());
+    }
+
+    public List<SellOrderDto> getFilteredSellOrders(String status, LocalDate startDate, LocalDate endDate) {
+        Specification<SellOrders> spec = Specification.where(null);
+
+        if (status != null && !status.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(cb.lower(root.get("status")), status.toLowerCase()));
+        }
+
+        if (startDate != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.greaterThanOrEqualTo(root.get("orderDate"), startDate.atStartOfDay()));
+        }
+
+        if (endDate != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.lessThanOrEqualTo(root.get("orderDate"), endDate.atTime(23, 59, 59)));
+        }
+
+        List<SellOrders> filteredOrders = sellOrderRepo.findAll(spec, Sort.by(Sort.Direction.DESC, "orderDate"));
+        return filteredOrders.stream()
+                .map(order -> modelMapper.map(order, SellOrderDto.class))
+                .collect(Collectors.toList());
+    }
+
+
+
+    public SellOrderDto updateSellOrderBySoNumber(int soNumber, SellOrderDto sellOrderDto) {
+        // 1. Fetch existing order
+        SellOrders existingOrder = sellOrderRepo.findById(soNumber)
+                .orElseThrow(() -> new IllegalArgumentException("Sell order not found for SO Number: " + soNumber));
+
+        // 2. Only allow updates to PENDING orders
+        if (!"PENDING".equalsIgnoreCase(existingOrder.getStatus())) {
+            throw new IllegalStateException("Only PENDING sell orders can be updated");
+        }
+
+        // 3. Update customer (reuse or save new)
+        CustomerDto customerDto = sellOrderDto.getCustomer();
+        Customer customer = customerRepo.findById(customerDto.getCustomerVat())
+                .orElse(new Customer());
+
+       
+        customer.setCustomerName(customerDto.getCustomerName());
+        customer.setCustomerEmail(customerDto.getCustomerEmail());
+        customer.setCustomerAddress(customerDto.getCustomerAddress());
+
+        customer = customerRepo.save(customer); // Save and reassign
+
+        // 4. Set updated fields — DO NOT TOUCH soNumber
+        existingOrder.setCustomer(customer);
+        existingOrder.setItemCode(sellOrderDto.getItemCode());
+        existingOrder.setItemName(sellOrderDto.getItemName());
+        existingOrder.setQuantity(sellOrderDto.getQuantity());
+        existingOrder.setRate(sellOrderDto.getRate());
+        existingOrder.setTotalAmount(sellOrderDto.getTotalAmount());
+
+        if (sellOrderDto.getOrderDate() != null) {
+            existingOrder.setOrderDate(sellOrderDto.getOrderDate());
+        }
+
+        if (sellOrderDto.getStatus() != null) {
+            existingOrder.setStatus(sellOrderDto.getStatus());
+        }
+
+        // 5. Save updated entity
+        SellOrders savedOrder = sellOrderRepo.save(existingOrder);
+
+        // 6. Return mapped DTO
+        return modelMapper.map(savedOrder, SellOrderDto.class);
+    }
+
+
+    @Transactional
+    public boolean deletePendingSellOrder(Integer soNumber) {
+        SellOrders existingOrder = sellOrderRepo.findById(soNumber)
+                .orElse(null);
+
+        if (existingOrder == null) {
+            throw new IllegalArgumentException("Sell order not found for SO Number: " + soNumber);
+        }
+
+        if (!"PENDING".equalsIgnoreCase(existingOrder.getStatus())) {
+            return false; // Only PENDING orders can be deleted
+        }
+
+        sellOrderRepo.deleteById(soNumber);
+        return true;
+    }
+
+
+    public byte[] generateSellPdf(Integer soNumber) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        try {
+            Document document = new Document(PageSize.A4, 50, 50, 50, 50);
+            PdfWriter.getInstance(document, out);
+            document.open();
+
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 20);
+            Font sectionHeaderFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
+            Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 11);
+            Font boldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
+
+            // Title
+            Paragraph title = new Paragraph("SALES ORDER", titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+            document.add(new Paragraph("\n"));
+
+            // Fetch order data
+            SellOrders order = sellOrderRepo.findById(soNumber)
+                    .orElseThrow(() -> new RuntimeException("Order not found"));
+
+            // Customer details
+            document.add(new Paragraph("CUSTOMER:", sectionHeaderFont));
+
+            document.add(new Paragraph("\n"));
+
+            // Order details
+            document.add(new Paragraph("ORDER DETAILS:", sectionHeaderFont));
+            document.add(new Paragraph("SO Number: " + order.getSoNumber(), normalFont));
+            document.add(new Paragraph("Date: " + order.getOrderDate(), normalFont));
+            document.add(new Paragraph("Status: " + order.getStatus(), normalFont));
+            document.add(new Paragraph("\n"));
+
+            // Item details
+            document.add(new Paragraph("ITEM DETAILS:", sectionHeaderFont));
+            document.add(new Paragraph("Item Code: " + order.getItemCode(), normalFont));
+            document.add(new Paragraph("Item Name: " + order.getItemName(), normalFont));
+            document.add(new Paragraph("Quantity: " + order.getQuantity(), normalFont));
+            document.add(new Paragraph("Unit Price: $" + order.getRate(), normalFont));
+            document.add(new Paragraph("Total Amount: $" + order.getTotalAmount(), normalFont));
+            document.add(new Paragraph("\n"));
+
+            // Footer
+            document.add(new Paragraph("Thank you for your business!", normalFont));
+            document.add(new Paragraph("\n\n"));
+            document.add(new Paragraph("_________________________", normalFont));
+            document.add(new Paragraph("Authorized Signature", normalFont));
+
+            document.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return out.toByteArray();
+    }
+
+
+    public SellOrderDto getSellOrderBySoNumber(int soNumber) {
+        SellOrders order = sellOrderRepo.findById(soNumber)
+                .orElseThrow(() -> new RuntimeException("Sell order not found with SO Number: " + soNumber));
+
+        SellOrderDto sellOrderDto = modelMapper.map(order, SellOrderDto.class);
+
+        // Combine item code and name for the dropdown selection
+        sellOrderDto.setItemDisplay(order.getItemCode() + " - " + order.getItemName());
+
+        return sellOrderDto;
+    }
+
 }
