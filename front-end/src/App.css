@@ -1,0 +1,73 @@
+.App {
+  text-align: center;
+  background-color: #000000;
+  min-height: 100vh;
+  /* ensures it fills full screen height */
+  padding: 2rem;
+  /* optional, for spacing */
+  box-sizing: border-box;
+  /* helps with layout consistency */
+  color: #fff;
+  /* optional: white text for dark bg */
+}
+
+/* These ensure full coverage */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: inherit;
+  /* Inherits from .App */
+}
+
+/* Content area styling */
+.app-content {
+  padding: 2rem;
+  box-sizing: border-box;
+  min-height: calc(100vh - [navbar-height]);
+  /* Adjust based on your navbar height */
+}
+
+/* Override Bootstrap defaults */
+body {
+  background-color: #000 !important;
+}
+
+
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
+}
+
+.App-header {
+  background-color: #282c34;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
