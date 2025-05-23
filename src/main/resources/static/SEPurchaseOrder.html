@@ -439,12 +439,46 @@
                 transform: translateY(0);
             }
         }
+
+        .form-section {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .section-title {
+            margin-bottom: 1rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .view-order-modal {
+            max-width: 600px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+
+        .order-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
     </style>
 </head>
 <body>
 <header>
     <div class="container header-content">
-        <h1><i class="fas fa-chart-line"></i> Sales Executive Dashboard</h1>
+        <h1><i class="fas fa-chart-line"></i> Purchase Order Management </h1>
         <button id="newOrderBtn" class="btn btn-primary">
             <i class="fas fa-plus"></i> New Order
         </button>
@@ -481,61 +515,7 @@
     </div>
 </div>
 
-<!-- Order Modal -->
-<div id="orderModal" class="modal">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h3 class="modal-title" id="modalTitle">Create New Order</h3>
-            <button class="close-btn">&times;</button>
-        </div>
-        <form id="orderForm">
-            <input type="hidden" id="orderId">
-            <div class="grid">
-                <div class="form-group">
-                    <label for="Sup_Name">Supplier Name</label>
-                    <input type="text" id="Sup_Name" name="Sup_Name" required>
-                </div>
-                <div class="form-group">
-                    <label for="Sup_VAT">Supplier VAT Number</label>
-                    <input type="number" id="Sup_VAT" name="Sup_VAT" required>
-                </div>
-                <div class="form-group">
-                    <label for="Sup_Address">Supplier Address</label>
-                    <input type="text" id="Sup_Address" name="Sup_Address" required>
-                </div>
-                <div class="form-group">
-                    <label for="itemSelection">Item</label>
-                    <select id="itemSelection" name="itemSelection" required>
-                        <option value="">-- Select an item --</option>
-                        <option value="A001|AAA">A001 - AAA</option>
-                        <option value="A002|AAA">A002 - AAA</option>
-                        <option value="A003|AAA">A003 - AAA</option>
-                        <option value="B001|BBB">B001 - BBB</option>
-                        <option value="B002|AAA">B002 - AAA</option>
-                        <option value="B003|AAA">B003 - AAA</option>
-                        <option value="B004|CCC">B004 - CCC</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="quantity">Quantity</label>
-                    <input type="number" id="quantity" name="quantity" min="1" required oninput="calculateTotal()">
-                </div>
-                <div class="form-group">
-                    <label for="rate">Rate (LKR)</label>
-                    <input type="number" step="0.01" id="rate" name="rate" min="0.01" required oninput="calculateTotal()">
-                </div>
-                <div class="form-group">
-                    <label for="Total_Amount">Amount (LKR)</label>
-                    <input type="number" step="0.01" id="Total_Amount" name="Total_Amount" readonly required>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-danger close-btn">Cancel</button>
-                <button type="submit" class="btn btn-success">Save Order</button>
-            </div>
-        </form>
-    </div>
-</div>
+<
 
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" class="modal" style="display: none;">
@@ -564,20 +544,22 @@
     let filteredOrders = [];
 
     // DOM Elements
-    const orderModal = document.getElementById('orderModal');
-    const deleteModal = document.getElementById('deleteModal');
-    const orderForm = document.getElementById('orderForm');
-    const newOrderBtn = document.getElementById('newOrderBtn');
-    const closeBtns = document.querySelectorAll('.close-btn');
-    const confirmDeleteBtn = document.getElementById('confirmDelete');
-    const ordersTableContainer = document.getElementById('ordersTableContainer');
-    const searchInput = document.getElementById('searchInput');
-    const statusFilter = document.getElementById('statusFilter');
-    const dateFromFilter = document.getElementById('dateFromFilter');
-    const dateToFilter = document.getElementById('dateToFilter');
-    const applyFiltersBtn = document.getElementById('applyFilters');
-    const resetFiltersBtn = document.getElementById('resetFilters');
-    const alertContainer = document.getElementById('alertContainer');
+  
+        // All your DOM-related code here
+        const orderModal = document.getElementById('orderModal');
+        const deleteModal = document.getElementById('deleteModal');
+        const orderForm = document.getElementById('orderForm');
+        const newOrderBtn = document.getElementById('newOrderBtn');
+        const closeBtns = document.querySelectorAll('.close-btn');
+        const confirmDeleteBtn = document.getElementById('confirmDelete');
+        const ordersTableContainer = document.getElementById('ordersTableContainer');
+        const searchInput = document.getElementById('searchInput');
+        const statusFilter = document.getElementById('statusFilter');
+        const dateFromFilter = document.getElementById('dateFromFilter');
+        const dateToFilter = document.getElementById('dateToFilter');
+        const applyFiltersBtn = document.getElementById('applyFilters');
+        const resetFiltersBtn = document.getElementById('resetFilters');
+        const alertContainer = document.getElementById('alertContainer');
 
     // Date formatting utility
     function formatDateForDisplay(dateString) {
@@ -729,15 +711,17 @@
                     statusBadge = '<span class="badge badge-warning">Pending</span>';
             }
 
+            const supplierName = order.supplier ? order.supplier.supName : 'N/A';
+
             tableHTML += `
                     <tr>
                         <td>${order.poNumber}</td>
-                        <td>${order.supName || 'N/A'}</td>
+                        <td>${supplierName}</td>
                         <td>${order.itemName || 'N/A'} (${order.itemCode || 'N/A'})</td>
                         <td>${order.quantity || 0}</td>
                         <td>LKR ${(order.totalAmount || 0).toFixed(2)}</td>
                         <td>${orderDate}</td>
-                        <td>${statusBadge}</td>
+                        <td>${order.status}</td>
                         <td>
                             <button class="action-btn" title="View" onclick="viewOrder(${order.poNumber})">
                                 <i class="fas fa-eye"></i>
@@ -748,7 +732,7 @@
                             <button class="action-btn" title="Delete" onclick="confirmDelete(${order.poNumber})">
                                 <i class="fas fa-trash"></i>
                             </button>
-                            <button class="action-btn" title="Download" onclick="downloadOrder(${order.poNumber})">
+                            <button class="action-btn" title="Download" onclick="fetchToDownload(${order.poNumber})">
                                 <i class="fas fa-download"></i>
                             </button>
                         </td>
@@ -806,11 +790,15 @@
             const poNumber = document.getElementById('orderId').value;
             const isEdit = !!poNumber;
 
-            // Validate form
-            const requiredFields = ['Sup_Name', 'quantity', 'rate', 'itemSelection'];
-            const missingFields = requiredFields.filter(id => !document.getElementById(id).value.trim());
+            // Validate form - now with separate validation for supplier and order
+            const requiredSupplierFields = ['Sup_Name', 'Sup_VAT', 'Sup_Address'];
+            const requiredOrderFields = ['quantity', 'rate', 'itemSelection'];
 
-            if (missingFields.length) {
+            const missingSupplierFields = requiredSupplierFields.filter(id => !document.getElementById(id).value.trim());
+            const missingOrderFields = requiredOrderFields.filter(id => !document.getElementById(id).value.trim());
+
+            if (missingSupplierFields.length || missingOrderFields.length) {
+                const missingFields = [...missingSupplierFields, ...missingOrderFields];
                 throw {
                     success: false,
                     message: `Missing required fields: ${missingFields.join(', ')}`,
@@ -818,11 +806,18 @@
                 };
             }
 
-            // Prepare data
-            const formData = {
+            // Prepare supplier data
+            const supplierData = {
                 supName: document.getElementById('Sup_Name').value.trim(),
                 supAddress: document.getElementById('Sup_Address').value.trim(),
-                supVAT: parseInt(document.getElementById('Sup_VAT').value) || 0,
+                supVAT: parseInt(document.getElementById('Sup_VAT').value) ,
+                supEmail: document.getElementById('Sup_Email').value.trim() || null,
+                supAccountNumber: document.getElementById('Sup_AccountNumber').value.trim() || null,
+                supAccountBranch: document.getElementById('Sup_AccountBranch').value.trim() || null
+            };
+
+            // Prepare order data
+            const orderData = {
                 quantity: parseInt(document.getElementById('quantity').value) || 0,
                 rate: parseFloat(document.getElementById('rate').value) || 0,
                 totalAmount: parseFloat(document.getElementById('Total_Amount').value) || 0
@@ -830,8 +825,22 @@
 
             // Handle item selection
             const [itemCode, itemName] = document.getElementById('itemSelection').value.split('|');
-            formData.itemCode = itemCode.trim();
-            formData.itemName = itemName.trim();
+            orderData.itemCode = itemCode.trim();
+            orderData.itemName = itemName.trim();
+
+            // Combine into the structure the backend expects
+            const requestData = {
+                supplier: supplierData,
+                ...orderData
+            };
+
+            // For edits, we might need to include the supplierId if it exists
+            if (isEdit) {
+                const supplierId = document.getElementById('supplierId').value;
+                if (supplierId) {
+                    requestData.supplier.supplierId = parseInt(supplierId);
+                }
+            }
 
             const endpoint = isEdit
                 ? `${apiUrl}/SalesExecutive/orders/${poNumber}`
@@ -842,7 +851,7 @@
             const response = await fetch(endpoint, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData)
+                body: JSON.stringify(requestData)
             });
 
             const result = await response.json();
@@ -851,7 +860,7 @@
                 throw result;
             }
 
-            showAlert(result.message || 'Order saved successfully', 'success');
+            showAlert(result.message || (isEdit ? 'Order updated successfully' : 'Order created successfully'), 'success');
             orderModal.style.display = 'none';
             await fetchOrders();
 
@@ -870,25 +879,33 @@
             const order = await response.json();
             const orderDate = formatDateForDisplay(order.orderDate);
 
-            // Create a modal instead of alert for better UX
+            // Get supplier data from the order object
+            const supplier = order.supplier || {
+                supName: order.supName,
+                supVAT: order.supVAT,
+                supAddress: order.supAddress,
+                supEmail: order.supEmail};
+            const statusBadge = getStatusBadge(order.status);
+
             const modalHTML = `
-                <div class="view-order-modal">
-                    <h3>Order Details</h3>
-                    <div class="order-details-grid">
-                        <div><strong>ID:</strong> ${order.poNumber || 'N/A'}</div>
-                        <div><strong>Supplier:</strong> ${order.supName || 'N/A'}</div>
-                        <div><strong>VAT:</strong> ${order.supVAT || 'N/A'}</div>
-                        <div><strong>Address:</strong> ${order.supAddress || 'N/A'}</div>
-                        <div><strong>Item:</strong> ${order.itemName || 'N/A'} (${order.itemCode || 'N/A'})</div>
-                        <div><strong>Quantity:</strong> ${order.quantity || 0}</div>
-                        <div><strong>Rate:</strong> LKR ${(order.rate || 0).toFixed(2)}</div>
-                        <div><strong>Total:</strong> LKR ${(order.totalAmount || 0).toFixed(2)}</div>
-                        <div><strong>Date:</strong> ${orderDate}</div>
-                        <div><strong>Status:</strong> ${order.status || 'N/A'}</div>
-                    </div>
-                    <button onclick="this.parentElement.remove()" class="btn btn-primary">Close</button>
+            <div class="view-order-modal">
+                <h3>Order Details</h3>
+                <div class="order-details-grid">
+                    <div><strong>ID:</strong> ${order.poNumber || 'N/A'}</div>
+                    <div><strong>Supplier:</strong> ${supplier.supName || 'N/A'}</div>
+                    <div><strong>VAT:</strong> ${supplier.supVAT || 'N/A'}</div>
+                    <div><strong>Address:</strong> ${supplier.supAddress || 'N/A'}</div>
+                    <div><strong>Email:</strong> ${supplier.supEmail || 'N/A'}</div>
+                    <div><strong>Item:</strong> ${order.itemName || 'N/A'} (${order.itemCode || 'N/A'})</div>
+                    <div><strong>Quantity:</strong> ${order.quantity || 0}</div>
+                    <div><strong>Rate:</strong> LKR ${(order.rate || 0).toFixed(2)}</div>
+                    <div><strong>Total:</strong> LKR ${(order.totalAmount || 0).toFixed(2)}</div>
+                    <div><strong>Date:</strong> ${orderDate}</div>
+                    <div><strong>Status:</strong> ${statusBadge}</div>
                 </div>
-            `;
+                <button onclick="this.parentElement.remove()" class="btn btn-primary">Close</button>
+            </div>
+        `;
 
             const modal = document.createElement('div');
             modal.className = 'custom-modal';
@@ -899,6 +916,18 @@
             showAlert('Failed to load order details.', 'danger');
         }
     }
+        // Helper function for status badges
+        function getStatusBadge(status) {
+            switch ((status || '').toLowerCase()) {
+                case 'approved':
+                    return '<span class="badge badge-success">Completed</span>';
+                case 'rejected':
+                    return '<span class="badge badge-danger">Cancelled</span>';
+                default:
+                    return '<span class="badge badge-warning">Pending</span>';
+            }
+        }
+
 
     async function editOrder(poNumber) {
         try {
@@ -914,12 +943,20 @@
                 return;
             }
 
-            // Populate the edit form
+            // Get the modal first to ensure it exists
+            const orderModal = document.getElementById('orderModal');
+            if (!orderModal) {
+                throw new Error('Order modal not found');
+            }
+
+            // Populate the edit form - using exact IDs from your HTML
             document.getElementById('modalTitle').textContent = 'Edit Order';
-            document.getElementById('orderId').value = order.poNumber;
-            document.getElementById('Sup_Name').value = order.supName || '';
-            document.getElementById('Sup_Address').value = order.supAddress || '';
-            document.getElementById('Sup_VAT').value = order.supVAT || '';
+            document.getElementById('Sup_Name').value = order.supplier?.supName || '';
+            document.getElementById('Sup_VAT').value = order.supplier?.supVAT || '';
+            document.getElementById('Sup_Address').value = order.supplier?.supAddress || '';
+            document.getElementById('Sup_Email').value = order.supplier?.supEmail || '';
+            document.getElementById('Sup_AccountNumber').value = order.supplier?.supAccountNumber || '';
+            document.getElementById('Sup_AccountBranch').value = order.supplier?.supAccountBranch || '';
             document.getElementById('quantity').value = order.quantity || '';
             document.getElementById('rate').value = order.rate || '';
             document.getElementById('Total_Amount').value = order.totalAmount || '';
@@ -929,21 +966,33 @@
                 const itemSelect = document.getElementById('itemSelection');
                 const itemValue = `${order.itemCode}|${order.itemName}`;
 
-                for (let i = 0; i < itemSelect.options.length; i++) {
-                    if (itemSelect.options[i].value === itemValue) {
-                        itemSelect.selectedIndex = i;
-                        break;
+                // Check if itemSelect exists and has options
+                if (itemSelect) {
+                    let found = false;
+                    for (let i = 0; i < itemSelect.options.length; i++) {
+                        if (itemSelect.options[i].value === itemValue) {
+                            itemSelect.selectedIndex = i;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        console.warn('Item not found in dropdown:', itemValue);
                     }
                 }
             }
+            // Show modal safely
 
-            orderModal.style.display = 'flex';
+            if (orderModal) {
+                orderModal.style.display = 'flex';
+            } else {
+                console.error('Modal element not found');
+            }
         } catch (error) {
             console.error('Error editing order:', error);
             showAlert(error.message || 'Failed to load order for editing.', 'danger');
         }
     }
-
 
     // ... (previous code remains the same until the delete functions)
 
@@ -980,32 +1029,27 @@
         const poNumber = document.getElementById('deleteOrderId').value;
 
         try {
+            // Show loading state
+            confirmDeleteBtn.disabled = true;
+            confirmDeleteBtn.innerHTML = 'Deleting...';
+
             const response = await fetch(`${apiUrl}/SalesExecutive/delete/${poNumber}`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    // Add if using authentication
-                    // 'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    // 'Authorization': 'Bearer ' + localStorage.getItem('token') // if using auth
                 }
             });
 
-            const result = await response.text(); // Get the response text first
+            const resultText = await response.text();
 
             if (!response.ok) {
-                // Try to parse as JSON if possible, otherwise use the text
-                let errorMsg = result;
-                try {
-                    const errorJson = JSON.parse(result);
-                    errorMsg = errorJson.message || errorJson;
-                } catch (e) {
-                    // Not JSON, use as-is
-                }
-                throw new Error(errorMsg || 'Failed to delete order');
+                throw new Error(resultText || 'Failed to delete order');
             }
 
-            showAlert(result || 'Order deleted successfully!', 'success');
+            showAlert(resultText || 'Order deleted successfully!', 'success');
             deleteModal.style.display = 'none';
-            await fetchOrders();
+            await fetchOrders(); // Refresh order list
         } catch (error) {
             console.error('Delete error:', error);
             showAlert(error.message, 'danger');
@@ -1015,12 +1059,19 @@
         }
     }
 
+
     // ... (rest of the code remains the same)
 
 
-    function downloadOrder(poNumber) {
-        window.open(`${apiUrl}/SalesExecutive/orders/${poNumber}/download`, '_blank');
+    function fetchToDownload(poNumber) {
+        if (!poNumber) {
+            alert("PO Number is required.");
+            return;
+        }
+
+        window.location.href = `${apiUrl}/SalesExecutive/download/${poNumber}`;
     }
+
 
     function applyFilters() {
         const searchTerm = searchInput.value.toLowerCase();
