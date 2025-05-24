@@ -43,7 +43,8 @@ import {
   Pending as PendingIcon,
   CheckCircle as CheckCircleIcon,
   Cancel as CancelIcon,
-  Close as CloseIcon
+  Close as CloseIcon,
+  Email as EmailIcon
 } from '@mui/icons-material';
 import axios from 'axios';
 
@@ -77,10 +78,11 @@ const PurchaseOrders = () => {
       supAccountBranch: ''
     },
     itemCode: '',
-    itemName: '',
     quantity: '',
     rate: '',
-    totalAmount: ''
+    totalAmount: '',
+    date: new Date().toISOString().split('T')[0],
+    status: 'PENDING'
   });
 
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -198,55 +200,99 @@ const PurchaseOrders = () => {
           [supplierField]: value
         }
       }));
+    } else if (name === 'itemCode') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: parseInt(value) // Convert to integer for backend
+      }));
+    } else if (name === 'quantity' || name === 'rate' || name === 'totalAmount') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: parseInt(value) // Convert to integer for backend
+      }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
   };
 
   const calculateTotal = () => {
-    const quantity = parseFloat(formData.quantity) || 0;
-    const rate = parseFloat(formData.rate) || 0;
+    const quantity = parseInt(formData.quantity) || 0;
+    const rate = parseInt(formData.rate) || 0;
     setFormData(prev => ({
       ...prev,
-      totalAmount: (quantity * rate).toFixed(2)
+      totalAmount: (quantity * rate).toString()
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      // Format the data according to backend expectations
+      // Validate required fields
+      if (!formData.supplier.supName || !formData.supplier.supVAT || !formData.itemCode || !formData.quantity || !formData.rate) {
+        setError({
+          message: 'Validation Error',
+          details: 'Please fill in all required fields',
+          severity: 'error'
+        });
+        return;
+      }
+
+      // Validate numeric fields
+      if (isNaN(parseInt(formData.supplier.supVAT)) || 
+          isNaN(parseInt(formData.quantity)) || 
+          isNaN(parseInt(formData.rate))) {
+        setError({
+          message: 'Validation Error',
+          details: 'Please enter valid numbers for VAT, quantity, and rate',
+          severity: 'error'
+        });
+        return;
+      }
+
       const orderData = {
+        poNumber: selectedOrder?.poNumber, // Include poNumber for updates
         supplier: {
           supName: formData.supplier.supName,
-          supVAT: formData.supplier.supVAT,
-          supAddress: formData.supplier.supAddress,
-          supEmail: formData.supplier.supEmail,
-          supAccountNumber: formData.supplier.supAccountNumber,
-          supAccountBranch: formData.supplier.supAccountBranch
+          supVAT: parseInt(formData.supplier.supVAT),
+          supAddress: formData.supplier.supAddress || '',
+          supEmail: formData.supplier.supEmail || '',
+          supAccountNumber: formData.supplier.supAccountNumber || '',
+          supAccountBranch: formData.supplier.supAccountBranch || ''
         },
-        itemCode: formData.itemCode.split('|')[0],
-        itemName: formData.itemCode.split('|')[1],
+        itemCode: {
+          itemCode: parseInt(formData.itemCode)
+        },
         quantity: parseInt(formData.quantity),
-        rate: parseFloat(formData.rate),
-        totalAmount: parseFloat(formData.totalAmount)
+        rate: parseInt(formData.rate),
+        totalAmount: parseInt(formData.totalAmount),
+        date: formData.date,
+        status: selectedOrder?.status || 'PENDING' // Preserve existing status for updates
       };
 
-      const endpoint = selectedOrder
-        ? `${API_URL}/SalesExecutive/orders/${selectedOrder.poNumber}`
-        : `${API_URL}/SalesExecutive/SubmitPurchaseOrder`;
-      
-      const method = selectedOrder ? 'put' : 'post';
-      
-      const response = await axios[method](endpoint, orderData, {
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
+      console.log('Submitting order data:', orderData); // Debug log
+
+      let response;
+      if (selectedOrder) {
+        // Update existing order
+        response = await axios.put(`${API_URL}/UpdatePurchaseOrder/${selectedOrder.poNumber}`, orderData, {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        });
+      } else {
+        // Create new order
+        response = await axios.post(`${API_URL}/SalesExecutive/SubmitPurchaseOrder`, orderData, {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        });
+      }
 
       if (response.data) {
         setOpenModal(false);
+        setSelectedOrder(null); // Clear selected order after successful update
         fetchOrders();
         setFormData({
           supplier: {
@@ -258,29 +304,39 @@ const PurchaseOrders = () => {
             supAccountBranch: ''
           },
           itemCode: '',
-          itemName: '',
           quantity: '',
           rate: '',
-          totalAmount: ''
+          totalAmount: '',
+          date: new Date().toISOString().split('T')[0],
+          status: 'PENDING'
+        });
+        // Show success message
+        setError({
+          message: 'Success',
+          details: selectedOrder ? 'Order updated successfully' : 'Order created successfully',
+          severity: 'success'
         });
       }
     } catch (err) {
       console.error('Error saving order:', err);
       let errorMessage = 'Failed to save order';
       let errorDetails = '';
-      
+
       if (err.response) {
-        errorMessage = `Error ${err.response.status}: ${err.response.data?.message || 'Server error'}`;
-        errorDetails = err.response.data?.details || 'Please check your input and try again.';
+        errorMessage = `Error ${err.response.status}`;
+        errorDetails = err.response.data?.message || err.response.data?.details || 'Server error occurred';
+        console.error('Server response:', err.response.data); // Debug log
       } else if (err.request) {
-        errorMessage = 'No response from server';
-        errorDetails = 'Please check your internet connection and ensure the server is running.';
+        errorDetails = 'No response from server. Please check your connection.';
       } else {
-        errorMessage = err.message || 'An unexpected error occurred';
-        errorDetails = 'Please try again or contact support if the problem persists.';
+        errorDetails = err.message;
       }
-      
-      setError({ message: errorMessage, details: errorDetails });
+
+      setError({
+        message: errorMessage,
+        details: errorDetails,
+        severity: 'error'
+      });
     }
   };
 
@@ -310,23 +366,66 @@ const PurchaseOrders = () => {
         supAccountNumber: order.supplier?.supAccountNumber || '',
         supAccountBranch: order.supplier?.supAccountBranch || ''
       },
-      itemCode: order.itemCode || '',
-      itemName: order.itemName || '',
+      itemCode: order.itemCode?.itemCode || '',
       quantity: order.quantity || '',
       rate: order.rate || '',
-      totalAmount: order.totalAmount || ''
+      totalAmount: order.totalAmount || '',
+      date: order.date || new Date().toISOString().split('T')[0],
+      status: order.status || 'PENDING'
     });
     setOpenModal(true);
   };
 
-  const handleView = (order) => {
-    setSelectedOrderForView(order);
-    setViewDialogOpen(true);
+  const handleView = async (order) => {
+    try {
+      // Fetch the complete order details
+      const response = await axios.get(`${API_URL}/SalesExecutive/orders/${order.poNumber}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      });
+
+      if (response.data) {
+        setSelectedOrderForView(response.data);
+        setViewDialogOpen(true);
+      }
+    } catch (err) {
+      console.error('Error fetching order details:', err);
+      setError({
+        message: 'Failed to load order details',
+        details: err.response?.data?.message || 'Please try again later',
+        severity: 'error'
+      });
+    }
   };
 
   const handleCloseViewDialog = () => {
     setViewDialogOpen(false);
     setSelectedOrderForView(null);
+  };
+
+  const handleSendEmail = async (poNumber) => {
+    try {
+      const response = await axios.post(`${API_URL}/api/purchase-orders/${poNumber}/send-email`);
+      
+      if (response.data.success) {
+        setError(null);
+        // Show success message
+        setError({
+          message: 'Email sent successfully',
+          details: `Invoice has been sent to the supplier for PO #${poNumber}`,
+          severity: 'success'
+        });
+      }
+    } catch (err) {
+      console.error('Error sending email:', err);
+      setError({
+        message: 'Failed to send email',
+        details: err.response?.data?.message || 'Please try again later',
+        severity: 'error'
+      });
+    }
   };
 
   // Pagination
@@ -347,7 +446,7 @@ const PurchaseOrders = () => {
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       {error && (
         <Alert 
-          severity="error" 
+          severity={error.severity || "error"} 
           sx={{ mb: 2 }}
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
@@ -470,10 +569,11 @@ const PurchaseOrders = () => {
                   supAccountBranch: ''
                 },
                 itemCode: '',
-                itemName: '',
                 quantity: '',
                 rate: '',
-                totalAmount: ''
+                totalAmount: '',
+                date: new Date().toISOString().split('T')[0],
+                status: 'PENDING'
               });
               setOpenModal(true);
             }}
@@ -488,51 +588,51 @@ const PurchaseOrders = () => {
               <TableRow>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Order ID</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Supplier</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Item</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Quantity</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Amount</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Date</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Status</TableCell>
                 <TableCell sx={{ 
                   fontWeight: 600,
-                  color: 'success.main',
+                  color: '#a0a8c0',
                   fontSize: '1.1rem',
-                  borderBottom: '2px solid rgba(150, 244, 19, 0.2)',
+                  borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Actions</TableCell>
               </TableRow>
             </TableHead>
@@ -570,7 +670,7 @@ const PurchaseOrders = () => {
                   <TableCell sx={{ color: 'text.primary' }}>{order.quantity}</TableCell>
                   <TableCell sx={{ color: 'text.primary' }}>LKR {order.totalAmount}</TableCell>
                   <TableCell sx={{ color: 'text.primary' }}>
-                    {order.orderDate ? new Date(order.orderDate).toLocaleDateString('en-US', {
+                    {order.date ? new Date(order.date).toLocaleDateString('en-US', {
                       year: 'numeric',
                       month: 'short',
                       day: 'numeric'
@@ -654,6 +754,19 @@ const PurchaseOrders = () => {
                         }}
                       >
                         <DownloadIcon />
+                      </IconButton>
+                      <IconButton 
+                        onClick={() => handleSendEmail(order.poNumber)}
+                        sx={{
+                          color: 'info.main',
+                          transition: 'all 0.3s ease',
+                          '&:hover': {
+                            transform: 'scale(1.1)',
+                            color: 'info.light',
+                          },
+                        }}
+                      >
+                        <EmailIcon />
                       </IconButton>
                     </Box>
                   </TableCell>
@@ -780,21 +893,18 @@ const PurchaseOrders = () => {
               <Grid container spacing={3}>
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth required sx={{ mb: 2 }}>
-                    <InputLabel>Item*</InputLabel>
+                    <InputLabel>Item Code*</InputLabel>
                     <Select
                       name="itemCode"
                       value={formData.itemCode}
                       onChange={handleFormChange}
-                      label="Item*"
+                      label="Item Code*"
                     >
-                      <MenuItem value="">-- Select an item --</MenuItem>
-                      <MenuItem value="A001|AAA">A001 - AAA</MenuItem>
-                      <MenuItem value="A002|AAA">A002 - AAA</MenuItem>
-                      <MenuItem value="A003|AAA">A003 - AAA</MenuItem>
-                      <MenuItem value="B001|BBB">B001 - BBB</MenuItem>
-                      <MenuItem value="B002|AAA">B002 - AAA</MenuItem>
-                      <MenuItem value="B003|AAA">B003 - AAA</MenuItem>
-                      <MenuItem value="B004|CCC">B004 - CCC</MenuItem>
+                      <MenuItem value="">-- Select an item code --</MenuItem>
+                      <MenuItem value="1001">1001</MenuItem>
+                      <MenuItem value="1002">1002</MenuItem>
+                      <MenuItem value="1003">1003</MenuItem>
+                      <MenuItem value="1004">1004</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -900,23 +1010,27 @@ const PurchaseOrders = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Name</Typography>
-                      <Typography variant="body1">{selectedOrderForView.supplier?.supName}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.supplier?.supName || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">VAT Number</Typography>
-                      <Typography variant="body1">{selectedOrderForView.supplier?.supVAT}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.supplier?.supVAT || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12}>
                       <Typography variant="body2" color="text.secondary">Address</Typography>
-                      <Typography variant="body1">{selectedOrderForView.supplier?.supAddress}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.supplier?.supAddress || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Email</Typography>
-                      <Typography variant="body1">{selectedOrderForView.supplier?.supEmail}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.supplier?.supEmail || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Account Number</Typography>
-                      <Typography variant="body1">{selectedOrderForView.supplier?.supAccountNumber}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.supplier?.supAccountNumber || 'N/A'}</Typography>
+                    </Grid>
+                    <Grid item xs={12}>
+                      <Typography variant="body2" color="text.secondary">Account Branch</Typography>
+                      <Typography variant="body1">{selectedOrderForView.supplier?.supAccountBranch || 'N/A'}</Typography>
                     </Grid>
                   </Grid>
                 </Paper>
@@ -930,26 +1044,22 @@ const PurchaseOrders = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Order Number</Typography>
-                      <Typography variant="body1">{selectedOrderForView.poNumber}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.poNumber || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Order Date</Typography>
                       <Typography variant="body1">
-                        {selectedOrderForView.orderDate ? new Date(selectedOrderForView.orderDate).toLocaleDateString('en-US', {
+                        {selectedOrderForView.date ? new Date(selectedOrderForView.date).toLocaleDateString('en-US', {
                           year: 'numeric',
                           month: 'short',
                           day: 'numeric'
-                        }) : new Date().toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric'
-                        })}
+                        }) : 'N/A'}
                       </Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Status</Typography>
                       <Chip
-                        label={selectedOrderForView.status}
+                        label={selectedOrderForView.status || 'N/A'}
                         color={
                           selectedOrderForView.status === 'COMPLETED' ? 'success' :
                           selectedOrderForView.status === 'PENDING' ? 'warning' :
@@ -961,7 +1071,7 @@ const PurchaseOrders = () => {
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Total Amount</Typography>
                       <Typography variant="body1">
-                        ${selectedOrderForView.totalAmount?.toFixed(2)}
+                        LKR {selectedOrderForView.totalAmount?.toLocaleString() || 'N/A'}
                       </Typography>
                     </Grid>
                   </Grid>
@@ -976,20 +1086,20 @@ const PurchaseOrders = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Item Code</Typography>
-                      <Typography variant="body1">{selectedOrderForView.itemCode}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.itemCode?.itemCode || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Item Name</Typography>
-                      <Typography variant="body1">{selectedOrderForView.itemName}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.itemCode?.itemName || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Quantity</Typography>
-                      <Typography variant="body1">{selectedOrderForView.quantity}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.quantity?.toLocaleString() || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Rate</Typography>
                       <Typography variant="body1">
-                        ${selectedOrderForView.rate?.toFixed(2)}
+                        LKR {selectedOrderForView.rate?.toLocaleString() || 'N/A'}
                       </Typography>
                     </Grid>
                   </Grid>
