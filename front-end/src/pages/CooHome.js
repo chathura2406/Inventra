@@ -23,6 +23,14 @@ const COOHome = () => {
                         View Statistics
                     </Link>
                 </div>
+
+                <div className="dashboard-card">
+                    <h3>User Management</h3>
+                    <p>Manage system users, including deletion of user accounts</p>
+                    <Link to="/coo/user-management" className="btn btn-primary">
+                        Manage Users
+                    </Link>
+                </div>
             </div>
         </div>
     );
