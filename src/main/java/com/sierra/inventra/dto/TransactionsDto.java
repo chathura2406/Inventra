@@ -26,6 +26,13 @@ public class TransactionsDto {
     private int quantity;
     private int totalAmount;
 
+    //customer table
+    private String cusName;
+    private String cusAddress;
+    private String cusEmail;
+    private String cusAccountNumber;
+    private String cusAccountBranch;
+
 
 
 }

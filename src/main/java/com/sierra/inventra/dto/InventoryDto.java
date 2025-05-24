@@ -28,5 +28,8 @@ public class InventoryDto {
     //supplier table
     private String supName;
 
+    //customer table
+    private String cusName;
+
 
 }

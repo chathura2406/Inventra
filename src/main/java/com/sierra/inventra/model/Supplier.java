@@ -27,6 +27,10 @@ public class Supplier {
     private String supAccountNumber;
     private String supAccountBranch;
 
+    // One supplier can have many orders
+    @OneToMany(mappedBy = "supplier", cascade = CascadeType.ALL)
+    private List<PurchaseOrders> orders;
+
 
 
 }

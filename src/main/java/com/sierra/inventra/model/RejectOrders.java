@@ -26,7 +26,10 @@ public class RejectOrders {
     @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
     private PurchaseOrders purchaseOrder;
 
-    private int soNumber;
+    @OneToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "soNumber", referencedColumnName = "soNumber")
+    private SellOrders sellOrder;
+
     private String rejectedBy;
     private String reason;
 

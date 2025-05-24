@@ -144,34 +144,60 @@ const Orders = () => {
                 <p className="empty-text">No confirmed orders to display.</p>
             ) : (
                 <div className="orders-list">
-                    {orders.map((order) => (
-                        <div className="order-card" key={order.poNumber}>
-                            <div className="order-info">
-                                <div className="order-header">
-                                    <p className="p1"><strong>Purchase Order [#{order.poNumber}]</strong></p>
-                                    <p className="order-date"><strong>Date: </strong>{new Date(order.date).toLocaleDateString()}</p>
+                    {orders.map((order) => {
+                        // Determine order type
+                        const isPurchase = !!order.supName;
+
+                        // Set order number and party details
+                        const orderNumber = isPurchase ? order.poNumber : order.soNumber;
+                        const partyLabel = isPurchase ? "Supplier" : "Customer";
+                        const partyName = isPurchase ? order.supName : order.cusName;
+                        const orderTypeTag = isPurchase ? "Purchase Order" : "Sell Order";
+                        const orderTypeClass = isPurchase ? "purchase-tag" : "sell-tag";
+
+                        return (
+                            <div className="order-card" key={orderNumber}>
+                                <div className="order-info">
+                                    <div className="order-header">
+                                        <span className={`order-type-tag ${orderTypeClass}`}>
+                                            {orderTypeTag}
+                                        </span>
+                                        <p className="p1">
+                                            <strong>
+                                                {orderTypeTag} [#{orderNumber}]
+                                            </strong>
+                                        </p>
+                                        <p className="order-date">
+                                            <strong>Date: </strong>
+                                            {new Date(order.date).toLocaleDateString()}
+                                        </p>
+                                    </div>
+                                    <p>
+                                        <strong>{partyLabel} : </strong> {partyName}
+                                    </p>
+                                    <p>
+                                        <strong>Item Name : </strong> {order.itemName} x {order.quantity}
+                                    </p>
+                                    <p>
+                                        <strong>Total : </strong> {order.totalAmount.toFixed(2)} LKR
+                                    </p>
                                 </div>
-                                <p><strong>Supplier : </strong> {order.supName}</p>
-                                <p><strong>Item Name : </strong> {order.itemName} x {order.quantity}</p>
-                                <p><strong>Total : </strong> {order.totalAmount.toFixed(2)} LKR</p>
+
+                                <div className="order-actions">
+                                    <div className="left-actions">
+                                        <button className="reject-btn" onClick={() => togglePopup(orderNumber)}>
+                                            Reject Order
+                                        </button>
+                                    </div>
+                                    <div className="right-actions">
+                                        <button className="settle-btn" onClick={() => { handleAccept(orderNumber, new Date().toISOString().split('T')[0]); openConfirmPopup(orderNumber); }}>
+                                            Confirm Payment
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-
-                            <div className="order-actions">
-                                <div className="left-actions">
-                                    <button className="reject-btn" onClick={() => togglePopup(order.poNumber)}>
-                                        Reject Order
-                                    </button>
-                                </div>
-
-                                <div className="right-actions">
-                                    <button className="settle-btn" onClick={() => { handleAccept(order.poNumber, new Date().toISOString().split('T')[0]); openConfirmPopup(order.poNumber); }}>
-
-                                        Confirm Payment
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
 

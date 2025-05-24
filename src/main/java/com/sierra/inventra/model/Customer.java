@@ -1,11 +1,15 @@
 package com.sierra.inventra.model;
 
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @Entity
 @NoArgsConstructor
@@ -22,4 +26,7 @@ public class Customer {
     private String cusEmail;
     private String cusAccountNumber;
     private String cusAccountBranch;
+
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SellOrders> sellOrders;
 }

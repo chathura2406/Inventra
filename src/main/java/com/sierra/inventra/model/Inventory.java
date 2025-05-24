@@ -29,9 +29,14 @@ public class Inventory {
 
     @ManyToOne
     @JoinColumn(name = "itemCode", referencedColumnName = "itemCode")
-    private PurchaseOrders itemCode;
+    private Stocks itemCode;
 
-    private int soNumber;
+    @OneToOne
+    @JoinColumn(name = "soNumber", referencedColumnName = "soNumber")
+    private SellOrders sellOrder;
+
+
+
 
     @Enumerated(EnumType.STRING)
     private orderType type;

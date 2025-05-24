@@ -15,10 +15,10 @@ import java.time.LocalDate;
 public class SellOrders {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-incrementing strategy
-    private int poNumber;
+    private int soNumber;
 
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "cusVat", referencedColumnName = "cusVat")
     private Customer customer;
 

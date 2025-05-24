@@ -43,6 +43,9 @@ public class SKService {
     private PurchaseOrderRepo purchaseOrderRepo;
 
     @Autowired
+    private SellOrderRepo sellOrderRepo;
+
+    @Autowired
     private InventoryRepo inventoryRepo;
 
     @Autowired
@@ -62,39 +65,74 @@ public class SKService {
 
     public List<PurchaseOrderDto> getSettledOrders() {
 
-        List<PurchaseOrders> settledOrders  = purchaseOrderRepo.findByStatus("SETTLED");                //get all orders from the ConfirmOrder table
+        List<PurchaseOrders> settledPurchaseOrders  = purchaseOrderRepo.findByStatus("SETTLED");                //get all orders from the ConfirmOrder table
+        List<SellOrders> settledSellOrders = sellOrderRepo.findByStatus("SETTLED");
+
         List<PurchaseOrderDto> result = new ArrayList<>();                                 //Create dto instance to save merged data from both Orders and ConfirmOrders table
 
-        for (PurchaseOrders settle  : settledOrders) {                                     //Looping through every order in the confirmOrders List
+        for (PurchaseOrders pSettle  : settledPurchaseOrders) {                                     //Looping through every order in the confirmOrders List
 
-            PurchaseOrderDto settleDto = new PurchaseOrderDto();
+            PurchaseOrderDto pSettleDto = new PurchaseOrderDto();
 
             // Map simple fields from PurchaseOrders
-            settleDto.setPoNumber(settle.getPoNumber());
-            settleDto.setQuantity(settle.getQuantity());
-            settleDto.setRate(settle.getRate());
-            settleDto.setTotalAmount(settle.getTotalAmount());
-            settleDto.setDate(settle.getDate());
-            settleDto.setStatus(settle.getStatus());
+            pSettleDto.setPoNumber(pSettle.getPoNumber());
+            pSettleDto.setQuantity(pSettle.getQuantity());
+            pSettleDto.setRate(pSettle.getRate());
+            pSettleDto.setTotalAmount(pSettle.getTotalAmount());
+            pSettleDto.setDate(pSettle.getDate());
+            pSettleDto.setStatus(pSettle.getStatus());
 
 
-            // Map fields from related Supplier
-            Supplier supplier = settle.getSupplier();
+            // Map fields from a related Supplier
+            Supplier supplier = pSettle.getSupplier();
             if (supplier != null) {
-                settleDto.setSupVAT(supplier.getSupVat());
-                settleDto.setSupName(supplier.getSupName());
-                settleDto.setSupAddress(supplier.getSupAddress());
+                pSettleDto.setSupVAT(supplier.getSupVat());
+                pSettleDto.setSupName(supplier.getSupName());
+                pSettleDto.setSupAddress(supplier.getSupAddress());
 
             }
 
             // Map fields from related Stocks
-            Stocks item = settle.getItemCode();
+            Stocks item = pSettle.getItemCode();
             if (item != null) {
-                settleDto.setItemCode(item.getItemCode());
-                settleDto.setItemName(item.getItemName());
+                pSettleDto.setItemCode(item.getItemCode());
+                pSettleDto.setItemName(item.getItemName());
             }
 
-            result.add(settleDto);
+            result.add(pSettleDto);
+        }
+
+        for (SellOrders sSettle  : settledSellOrders) {                                     //Looping through every order in the confirmOrders List
+
+            PurchaseOrderDto sSettleDto = new PurchaseOrderDto();
+
+
+            // Map simple fields from PurchaseOrders
+            sSettleDto.setSoNumber(sSettle.getSoNumber());
+            sSettleDto.setQuantity(sSettle.getQuantity());
+            sSettleDto.setRate(sSettle.getRate());
+            sSettleDto.setTotalAmount(sSettle.getTotalAmount());
+            sSettleDto.setDate(sSettle.getDate());
+            sSettleDto.setStatus(sSettle.getStatus());
+
+
+            // Map fields from a related Supplier
+            Customer customer = sSettle.getCustomer();
+            if (customer != null) {
+                sSettleDto.setCusVAT(customer.getCusVat());
+                sSettleDto.setCusName(customer.getCusName());
+                sSettleDto.setCusAddress(customer.getCusAddress());
+
+            }
+
+            // Map fields from related Stocks
+            Stocks item = sSettle.getItemCode();
+            if (item != null) {
+                sSettleDto.setItemCode(item.getItemCode());
+                sSettleDto.setItemName(item.getItemName());
+            }
+
+            result.add(sSettleDto);
         }
 
         return result;
@@ -136,33 +174,83 @@ public class SKService {
     public String finalizeOrder(int poNumber, LocalDate date) {
         try {
 
-            //Use getTransactionAndOrderByPoNumber() function to get the transaction and order details for the given poNumber
-            List<Object> result = getTransactionAndOrderByPoNumber(poNumber);
-            Transactions transaction = (Transactions) result.get(0);
-            PurchaseOrders order = (PurchaseOrders) result.get(1);
+            // Find the order by poNumber
+            List<Transactions> settleOrders = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
+
+            if (settleOrders.isEmpty()) {
+                settleOrders = transactionRepo.findBySellOrder_SoNumber(poNumber);
+
+                if (settleOrders.isEmpty()) {
+                    return "Order " + poNumber + " not found";
+                }
+            }
+
+            Transactions settleOrder = settleOrders.get(0);
+            Transactions.orderType type = settleOrder.getType();
+
+            if (type == Transactions.orderType.P) {
+                PurchaseOrders order = settleOrder.getPurchaseOrder();
+                if (order == null) {
+                    return "PurchaseOrder not linked to ConfirmOrder";
+                }
+
+                order.setStatus("FINALIZED");
+                purchaseOrderRepo.save(order);
+
+                //Update the Stock table
+                Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
+                stock.setInStock(stock.getInStock() + order.getQuantity());
+               //    order.setlastUpdated(date);
+                stockRepo.save(stock);
 
 
-            //Update the status of the Order table as FINALIZED
-            order.setStatus("FINALIZED");
-            purchaseOrderRepo.save(order);
+                //Map the orders to Inventory table
+                Inventory inventory = new Inventory();
+                inventory.setItemCode(order.getItemCode());
+                inventory.setDate(date);
+                inventory.setPurchaseOrder(order);
+                inventory.setType(Inventory.orderType.P);
 
-            //Update the Stock table
-            Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
-            stock.setInStock(stock.getInStock() + order.getQuantity());
-//          order.setlastUpdated(date);
-            stockRepo.save(stock);
-
-
-            //Map the orders to Inventory table
-            Inventory inventory = new Inventory();
-            inventory.setItemCode(order);
-            inventory.setPurchaseOrder(order);
-            inventory.setDate(date);
-            inventoryRepo.save(inventory);
+                inventoryRepo.save(inventory);
 
 
 
-            return "Order " + poNumber + " has been SETTLED.";
+                return "Order " + poNumber + " has been SETTLED.";
+
+            }else if (type == Transactions.orderType.S) {
+                SellOrders order = settleOrder.getSellOrder();
+                if (order == null) {
+                    return "SellOrder not linked to ConfirmOrder";
+                }
+
+                order.setStatus("FINALIZED");
+                sellOrderRepo.save(order);
+
+                //Update the Stock table
+                Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
+                stock.setInStock(stock.getInStock() - order.getQuantity());
+                //    order.setlastUpdated(date);
+                stockRepo.save(stock);
+
+
+                //Map the orders to Inventory table
+                Inventory inventory = new Inventory();
+                inventory.setItemCode(order.getItemCode());
+                inventory.setDate(date);
+                inventory.setSellOrder(order);
+                inventory.setType(Inventory.orderType.S);
+
+                inventoryRepo.save(inventory);
+
+
+                return "Sales Order " + poNumber + " has been SETTLED.";
+
+            } else {
+                return "Unknown order type for order " + poNumber;
+            }
+
+
+
         } catch (Exception e) {
             e.printStackTrace();
             return "Failed to settle order: " + e.getMessage();
@@ -175,105 +263,183 @@ public class SKService {
 
         try {
 
-            //Use getTransactionAndOrderByPoNumber() function to get the transaction and order details for the given poNumber
-            List<Object> result = getTransactionAndOrderByPoNumber(poNumber);
-            Transactions transaction = (Transactions) result.get(0);
-            PurchaseOrders order = (PurchaseOrders) result.get(1);
+
+            // Find the order by poNumber (could be PO or SO)
+            List<Transactions> settleOrders = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
+
+            if (settleOrders.isEmpty()) {
+                settleOrders = transactionRepo.findBySellOrder_SoNumber(poNumber);
+
+                if (settleOrders.isEmpty()) {
+                    return "Order " + poNumber + " not found";
+                }
+            }
+
+            Transactions settleOrder = settleOrders.get(0);
+            Transactions.orderType type = settleOrder.getType();
+
+            if(type == Transactions.orderType.P) {
+                PurchaseOrders order = settleOrder.getPurchaseOrder();
+                if (order == null) {
+                    return "PurchaseOrder not linked to ConfirmOrder";
+                }
+
+                //Update the status of the Order table as REJECTED
+                order.setStatus("REJECTED");
+                purchaseOrderRepo.save(order);
+
+                // Map the order to RejectOrders and set additional fields
+                RejectOrders rejectOrder = new RejectOrders();
+
+                rejectOrder.setRejectedBy("SK");   //Set the person rejecting the order
+
+                rejectOrder.setPurchaseOrder(order);
+                rejectOrder.setDate(date);
+                rejectOrder.setType(RejectOrders.orderType.P);
+
+                rejectRepo.save(rejectOrder);
 
 
-            //Update the status of the Order table as REJECTED
-            order.setStatus("REJECTED");
-            purchaseOrderRepo.save(order);
+                return "Order " + poNumber + " has been REJECTED.";
+            } else if (type == Transactions.orderType.S) {
+                SellOrders order = settleOrder.getSellOrder();
+                if (order == null) {
+                    return "SellOrder not linked to ConfirmOrder";
+                }
 
-            // Map the order to RejectOrders and set additional fields
-            RejectOrders rejectOrder = new RejectOrders();
+                //Update the status of the Order table as REJECTED
+                order.setStatus("REJECTED");
+                sellOrderRepo.save(order);
 
-            rejectOrder.setRejectedBy("SK");   //Set the person rejecting the order
+                // Map the order to RejectOrders and set additional fields
+                RejectOrders rejectOrder = new RejectOrders();
 
-            rejectOrder.setPurchaseOrder(order);
-            rejectOrder.setDate(date);
-            rejectRepo.save(rejectOrder);
+                rejectOrder.setRejectedBy("SK");   //Set the person rejecting the order
+
+                rejectOrder.setSellOrder(order);
+                rejectOrder.setDate(date);
+                rejectOrder.setType(RejectOrders.orderType.S);
+
+                rejectRepo.save(rejectOrder);
 
 
-
-
-
-            return "Order " + poNumber + " has been REJECTED.";
+                return "Order " + poNumber + " has been REJECTED.";
+            } else {
+                return "Unknown order type for order " + poNumber;
+            }
         } catch (Exception e) {
             e.printStackTrace();
             return "Failed to settle order: " + e.getMessage();
         }
 
 
-
-
     }
 
     public void rejectReason(int poNumber, String reason) {
         // find the order by poNumber
+        // find the reject record by order number
         List<RejectOrders> rjOrders = rejectRepo.findByPurchaseOrder_PoNumber(poNumber);
         if (rjOrders.isEmpty()) {
-            throw new RuntimeException("Order " + poNumber + " not found");
+            rjOrders = rejectRepo.findBySellOrder_SoNumber(poNumber);
+            if (rjOrders.isEmpty()) {
+                throw new RuntimeException("Order " + poNumber + " not found in rejection records");
+            }
         }
 
         RejectOrders rjOrder = rjOrders.get(0);
-        PurchaseOrders order = rjOrder.getPurchaseOrder();
-        if (order == null) {
-            throw new RuntimeException("PurchaseOrder(FK) not linked to RejectOrder");
-        }
 
-        // No need to look up again - just use the rjOrder we already have
-        rjOrder.setReason(reason);
-        rejectRepo.save(rjOrder);
+        if (rjOrder.getPurchaseOrder() != null) {
+            // Purchase Order rejection
+            rjOrder.setReason(reason);
+            rejectRepo.save(rjOrder);
+        } else if (rjOrder.getSellOrder() != null) {
+            // Sales Order rejection
+            rjOrder.setReason(reason);
+            rejectRepo.save(rjOrder);
+        } else {
+            throw new RuntimeException("RejectOrder not linked to any order type (Purchase or Sales)");
+        }
     }
 
 
 
 
     public String generateAIRejectionReason(int poNumber) {
-
-        //Use getTransactionAndOrderByPoNumber() function to get the transaction and order details for the given poNumber
-        List<Object> result = getTransactionAndOrderByPoNumber(poNumber);
-        PurchaseOrders order = (PurchaseOrders) result.get(1);
-
-        //Retrieving the stock table details from the respective item code of the order
-        Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
-
-        String prompt = String.format(
-                "Assume that you are the StoreKeeper in this inventory project."
-                        + "Please note that this is a purchase order and you are expecting the items to store at the warehouse"
-                        + "You should do the following\n"
-                        + "1. Find if theres a reason to reject this order\n"
-                        + "2. If theres a reason generate a small massage"
-                        + "3. If theres no reasons to reject this order just return 'Couldn't find any reasons' (DONT WRITE ANYTHING ELSE)\n"
-                        + "Here are the current purchase order details for the order #%d,\n"
-                        + "-Item Name: %s\n"
-                        + "-Item Code: %d\n"
-                        + "-Item Quantity: %d\n\n"
-                        + "Here are the current stock details for the above Item,\n"
-                        + "-Item Code: %d\n"
-                        + "-Item Name: %s\n"
-                        + "-Maximum stock for the Item : %d\n"
-                        + "-Current stock: %d\n\n"
-                        + "Now find out if theres any data mismatches or rejections that could happen after analysing the given details"
-                        + "(Do calculations if needed)\n)."
-                        + "Generate a professional rejection reason by analysing the given details.\n "
-                        + "If theres no reason to reject this order please just return this sentence 'Couldn't find any reasons'"
-                        + "Focus on inventory constraints. Be concise and should be able to deliver the response within a one paragraph (Maximum 3 sentence).",
-                order.getPoNumber(),
-                order.getItemCode().getItemName(),
-                order.getItemCode().getItemCode(),
-                order.getQuantity(),
-
-                stock.getItemCode(),
-                stock.getItemName(),
-                stock.getMaxStock(),
-                stock.getInStock()
-
-
-        );
-
         try {
+            // Find the transaction linked to the order number
+            List<Transactions> settleOrders = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
+
+            if (settleOrders.isEmpty()) {
+                settleOrders = transactionRepo.findBySellOrder_SoNumber(poNumber);
+                if (settleOrders.isEmpty()) {
+                    return "Order " + poNumber + " not found";
+                }
+            }
+
+            Transactions settleOrder = settleOrders.get(0);
+            Transactions.orderType type = settleOrder.getType(); // Enum type
+
+            String prompt;
+
+            if (type == Transactions.orderType.P) {
+                PurchaseOrders order = settleOrder.getPurchaseOrder();
+                Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
+
+                prompt = String.format(
+                        "Assume that you are the StoreKeeper in this inventory project. "
+                                + "This is a *purchase order* and you're expecting items to be stored in the warehouse. "
+                                + "1. Find if there's a reason to reject this order.\n"
+                                + "2. If yes, generate a short message.\n"
+                                + "3. If no, just return 'Couldn't find any reasons'.\n\n"
+                                + "Purchase Order #%d:\n"
+                                + "- Item Name: %s\n"
+                                + "- Item Code: %d\n"
+                                + "- Quantity Ordered: %d\n\n"
+                                + "Stock Details:\n"
+                                + "- Max Stock: %d\n"
+                                + "- Current Stock: %d\n\n"
+                                + "Now analyze and find if any inventory constraint justifies rejection. "
+                                + "Only return either a brief reason or 'Couldn't find any reasons'.",
+                        order.getPoNumber(),
+                        order.getItemCode().getItemName(),
+                        order.getItemCode().getItemCode(),
+                        order.getQuantity(),
+                        stock.getMaxStock(),
+                        stock.getInStock()
+                );
+
+            } else if (type == Transactions.orderType.S) {
+                SellOrders order = settleOrder.getSellOrder();
+                Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).get();
+
+                prompt = String.format(
+                        "Assume you are the StoreKeeper in this inventory system. "
+                                + "This is a *sales order* and items are expected to be dispatched from the warehouse. "
+                                + "1. Check if there is any reason to reject this order.\n"
+                                + "2. If yes, generate a short rejection message.\n"
+                                + "3. If no, just return 'Couldn't find any reasons'.\n\n"
+                                + "Sales Order #%d:\n"
+                                + "- Item Name: %s\n"
+                                + "- Item Code: %d\n"
+                                + "- Quantity Ordered: %d\n\n"
+                                + "Stock Details:\n"
+                                + "- Current Stock: %d\n"
+                                + "- Max Stock: %d\n\n"
+                                + "Now analyze and give a short, professional rejection reason if applicable. "
+                                + "Otherwise, return 'Couldn't find any reasons'.",
+                        order.getSoNumber(),
+                        order.getItemCode().getItemName(),
+                        order.getItemCode().getItemCode(),
+                        order.getQuantity(),
+                        stock.getInStock(),
+                        stock.getMaxStock()
+                );
+
+            } else {
+                return "Unsupported order type.";
+            }
+
+            // Send prompt to Gemini API
             String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + geminiKey;
 
             HttpHeaders headers = new HttpHeaders();
@@ -298,7 +464,7 @@ public class SKService {
                     new HttpEntity<>(requestBody, headers),
                     String.class
             );
-            // Parse response (using Jackson)
+
             JsonNode root = new ObjectMapper().readTree(response.getBody());
             return root.path("candidates")
                     .get(0)
@@ -307,11 +473,13 @@ public class SKService {
                     .get(0)
                     .path("text")
                     .asText();
-        }  catch (Exception e) {
+
+        } catch (Exception e) {
             e.printStackTrace();
             return "Error generating reason: " + e.getMessage();
         }
     }
+
 
     private List<Object> getTransactionAndOrderByPoNumber(int poNumber) {
         List<Transactions> transactions = transactionRepo.findByPurchaseOrder_PoNumber(poNumber);
@@ -407,8 +575,23 @@ public class SKService {
                 }
 
                 if (order.getItemCode() != null) {
+                    invdto.setItemCode(order.getItemCode().getItemCode());
                     invdto.setItemName(order.getItemCode().getItemName());
                 }
+            } else if (inv.getSellOrder() != null) {
+                SellOrders order = inv.getSellOrder();
+                invdto.setQuantity(order.getQuantity());
+                invdto.setSoNumber(order.getSoNumber());
+
+                if (order.getCustomer() != null) {
+                    invdto.setCusName(order.getCustomer().getCusName());
+                }
+
+                if (order.getItemCode() != null) {
+                    invdto.setItemCode(order.getItemCode().getItemCode());
+                    invdto.setItemName(order.getItemCode().getItemName());
+                }
+
             }
 
             result.add(invdto);

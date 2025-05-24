@@ -9,6 +9,7 @@ import java.util.List;
 public interface ConfirmOrdersRepo extends JpaRepository<ConfirmOrders, Integer> {
 
     List<ConfirmOrders> findByPurchaseOrder_PoNumber(Integer poNumber);
+    List<ConfirmOrders> findBySellOrder_SoNumber(Integer soNumber);
 
 
 }

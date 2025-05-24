@@ -90,6 +90,21 @@
     text-align: right;
 }
 
+.tx-type-tag {
+    font-weight: 600;
+    color: #fff;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.purchase-tag {
+    background: #27ae60;
+}
+
+.sell-tag {
+    background: #e74c3c;
+}
+
 /* Line chart */
 .chart-container {
     width: 80%;
@@ -129,4 +144,31 @@
     border: #080808;
     border-radius: 30px;
     background: rgba(191, 210, 228, 0.964);
+}
+
+.sup-label {
+    color: #e74c3c;
+    font-weight: 600;
+
+}
+
+.cus-label {
+    color: #27ae60;
+    font-weight: 600;
+}
+
+.tx-supplier-customer {
+    white-space: normal;
+    font-size: 0.97em;
+}
+
+.amount-green {
+    color: #27ae60;
+    font-weight: 700;
+
+}
+
+.amount-red {
+    color: #e74c3c;
+    font-weight: 700;
 }

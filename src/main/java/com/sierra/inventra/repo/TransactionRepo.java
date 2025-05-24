@@ -13,5 +13,6 @@ public interface TransactionRepo extends JpaRepository<Transactions, Integer> {
 
 
     List<Transactions> findByPurchaseOrder_PoNumber(Integer poNumber);
+    List<Transactions> findBySellOrder_SoNumber(Integer soNumber);
 
 }

@@ -23,6 +23,13 @@ public class PurchaseOrderDto {
     private LocalDate date;
     private String status;
 
+    //sell order table
+    private int soNumber;
+    private int cusVAT;
+
+    //ConfirmOrder table
+    private String type;
+
     //supplier table
     private String supName;
     private String supAddress;
@@ -32,5 +39,12 @@ public class PurchaseOrderDto {
 
     //item table
     private String itemName;
+
+    //customer table
+    private String cusName;
+    private String cusAddress;
+    private String cusEmail;
+    private String cusAccountNumber;
+    private String cusAccountBranch;
 
 }

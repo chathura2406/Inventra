@@ -29,9 +29,10 @@ public class ConfirmOrders {
     @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
     private PurchaseOrders purchaseOrder;
 
+    @OneToOne
+    @JoinColumn(name = "soNumber", referencedColumnName = "soNumber")
+    private SellOrders sellOrder;
 
-
-    private int soNumber;
     private int discount;
     @Enumerated(EnumType.STRING)
     private orderType type;

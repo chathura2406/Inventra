@@ -44,16 +44,17 @@ export default function Transactions() {
 
 
     // Filter and sort products
-    const filteredProducts = transactions
-        .filter(tx => {
-            const matchesSearch = tx.txId.toString().includes(searchTerm) ||
-                tx.poNumber.toString().includes(searchTerm) ||
-                tx.supName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                tx.itemName.toLowerCase().includes(searchTerm.toLowerCase());
+    const filteredProducts = transactions.filter(tx => {
+        const txIdMatch = tx.txId?.toString().includes(searchTerm);
+        const poSoMatch =
+            (tx.type === "P" && tx.poNumber?.toString().includes(searchTerm)) ||
+            (tx.type === "S" && tx.soNumber?.toString().includes(searchTerm));
+        const supMatch = tx.supName?.toLowerCase().includes(searchTerm.toLowerCase());
+        const cusMatch = tx.cusName?.toLowerCase().includes(searchTerm.toLowerCase());
+        const itemMatch = tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase());
 
-
-            return matchesSearch;
-        })
+        return txIdMatch || poSoMatch || supMatch || cusMatch || itemMatch;
+    })
 
 
 
@@ -145,9 +146,9 @@ export default function Transactions() {
                     {/* Column Headers */}
                     <div className="transaction-row header">
                         <span>TX ID</span>
-                        <span>PO ID</span>
+                        <span>PO/SO ID</span>
                         <span>Date</span>
-                        <span>Supplier</span>
+                        <span>Supplier/Customer</span>
                         <span>Item</span>
                         <span>Amount</span>
                     </div>
@@ -156,11 +157,19 @@ export default function Transactions() {
                     {filteredProducts.map((tx) => (
                         <div key={tx.txId} className="transaction-row">
                             <span className="tx-id">{tx.txId}</span>
-                            <span className="tx-po">{tx.poNumber}</span>
+                            <span className="tx-po">{tx.type === "P" ? tx.poNumber : tx.soNumber}</span>
                             <span className="tx-date">{tx.date}</span>
-                            <span className="tx-supplier">{tx.supName}</span>
+                            <span className="tx-supplier-customer">
+                                {tx.type === "P" ? (
+                                    <span className="sup-label">{tx.supName}</span>
+                                ) : (
+                                    <span className="cus-label">{tx.cusName}</span>
+                                )}
+                            </span>
                             <span className="tx-item">{tx.itemName} × {tx.quantity}</span>
-                            <span className="tx-amount">{tx.totalAmount.toFixed(2)} LKR</span>
+                            <span className={`tx-amount ${tx.type === "P" ? "amount-red" : "amount-green"}`}>
+                                {tx.type === "P" ? "-" : "+"}{tx.totalAmount.toFixed(2)} LKR
+                            </span>
                         </div>
                     ))}
                 </div>

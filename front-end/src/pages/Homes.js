@@ -124,10 +124,13 @@ const Inventory = () => {
 
 
     const filteredProducts = historyData.filter(tx => {
-        const matchesSearch = tx.txId.toString().includes(searchTerm) ||
-            tx.poNumber.toString().includes(searchTerm) ||
-            tx.supName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            tx.itemName.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesSearch =
+            tx.txId?.toString().includes(searchTerm) ||
+            tx.poNumber?.toString().includes(searchTerm) ||
+            tx.soNumber?.toString().includes(searchTerm) ||
+            tx.supName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            tx.cusName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            tx.itemName?.toLowerCase().includes(searchTerm.toLowerCase());
         return matchesSearch;
     });
 
@@ -174,19 +177,29 @@ const Inventory = () => {
                                 <div className="transaction-row header">
                                     <span>Date</span>
                                     <span>Order ID</span>
-                                    <span>Supplier</span>
+                                    <span>Party</span>
                                     <span>Item</span>
                                     <span>Quantity</span>
                                 </div>
-                                {filteredProducts.map((tx) => (
-                                    <div key={tx.txId} className="transaction-row">
-                                        <span className="tx-date">{tx.date}</span>
-                                        <span className="tx-po">{tx.poNumber}</span>
-                                        <span className="tx-supplier">{tx.supName}</span>
-                                        <span className="tx-item">{tx.itemName} × {tx.quantity}</span>
-                                        <span className="tx-quantity">+{tx.quantity}</span>
-                                    </div>
-                                ))}
+                                {filteredProducts.map((tx) => {
+                                    // Determine order type
+                                    const isPurchase = !!tx.supName;
+                                    const orderId = isPurchase ? tx.poNumber : tx.soNumber;
+                                    const partyName = isPurchase ? tx.supName : tx.cusName;
+                                    const quantityClass = isPurchase ? "qty-green" : "qty-red";
+                                    const quantitySign = isPurchase ? "+" : "-";
+                                    return (
+                                        <div key={tx.txId} className="transaction-row">
+                                            <span className="tx-date">{tx.date}</span>
+                                            <span className="tx-po">{orderId}</span>
+                                            <span className="tx-party">{partyName}</span>
+                                            <span className="tx-item">{tx.itemName}</span>
+                                            <span className={`tx-quantity ${quantityClass}`}>
+                                                {quantitySign}{tx.quantity}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>

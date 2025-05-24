@@ -502,3 +502,12 @@ h2 {
     border-radius: 30px;
     background: rgba(191, 210, 228, 0.964);
 }
+
+.qty-green {
+    color: #27ae60;
+    font-weight: 700;
+}
+.qty-red {
+    color: #e74c3c;
+    font-weight: 700;
+}

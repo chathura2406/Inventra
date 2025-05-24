@@ -11,4 +11,5 @@ import java.util.List;
 
 public interface RejectRepo extends JpaRepository<RejectOrders, Integer> {
     List<RejectOrders> findByPurchaseOrder_PoNumber(Integer poNumber);
+    List<RejectOrders> findBySellOrder_SoNumber(Integer soNumber);
 }

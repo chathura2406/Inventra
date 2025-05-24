@@ -77,43 +77,69 @@ const PendingOrders = () => {
             ) : (
                 <div className="orders-list">
                     {orders.map((order) => (
-                        <div className="order-card" key={order.poNumber}>
+                        <div
+                            className={`order-card ${order.type === "P" ? "purchase-order" : "sell-order"}`}
+                            key={order.type === "P" ? `P-${order.poNumber}` : `S-${order.soNumber}`}
+                        >
                             <div className="order-info">
                                 <div className="order-header">
-                                    <p className="p1"><strong>Purchase Order [#{order.poNumber}]</strong></p>
-                                    <p className="order-date"><strong>Date: </strong>{new Date(order.date).toLocaleDateString()}</p>
+                                    <span className={`order-type-tag ${order.type === "P" ? "purchase-tag" : "sell-tag"}`}>
+                                        {order.type === "P" ? "Purchase Order" : "Sell Order"}
+                                    </span>
+                                    <p className="p1">
+                                        <strong>
+                                            {order.type === "P"
+                                                ? `Purchase Order [#${order.poNumber}]`
+                                                : `Sell Order [#${order.soNumber}]`}
+                                        </strong>
+                                    </p>
+                                    <p className="order-date">
+                                        <strong>Date: </strong>
+                                        {new Date(order.date).toLocaleDateString()}
+                                    </p>
                                 </div>
-                                <p><strong>Supplier : </strong> {order.supName}</p>
-                                <p><strong>Item Name : </strong> {order.itemName} x {order.quantity}<br /><br /></p>
-                                <p><strong>Total : </strong> {order.totalAmount.toFixed(2)} LKR</p>
+                                {order.type === "P" ? (
+                                    <>
+                                        <p><strong>Supplier : </strong> {order.supName}</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <p><strong>Customer : </strong> {order.cusName}</p>
+                                    </>
+                                )}
+                                <p>
+                                    <strong>Item Name : </strong> {order.itemName || "-"} x {order.quantity}
+                                    <br /><br />
+                                </p>
+                                <p>
+                                    <strong>Total : </strong> {order.totalAmount.toFixed(2)} LKR
+                                </p>
                             </div>
                             <div className="order-actions">
                                 <div className="left-actions">
                                     <button
                                         className="reject-btn"
-                                        onClick={() => handleReject(order.poNumber, new Date().toISOString().split('T')[0])}
+                                        onClick={() => handleReject(order.type === "P" ? order.poNumber : order.soNumber, new Date().toISOString().split('T')[0])}
                                     >
                                         Decline Order
                                     </button>
                                 </div>
-
                                 <div className="right-actions">
                                     <input
                                         type="number"
                                         placeholder="Enter Tx ID"
-                                        value={txInputs[order.poNumber] || ""}
-                                        onChange={(e) => handleTxChange(order.poNumber, e.target.value)}
+                                        value={txInputs[order.type === "P" ? order.poNumber : order.soNumber] || ""}
+                                        onChange={(e) => handleTxChange(order.type === "P" ? order.poNumber : order.soNumber, e.target.value)}
                                         className="tx-input"
                                     />
                                     <button
                                         className="settle-btn"
-                                        onClick={() => handleAccept(order.poNumber, new Date().toISOString().split('T')[0])}
-                                        disabled={!txInputs[order.poNumber]}
+                                        onClick={() => handleAccept(order.type === "P" ? order.poNumber : order.soNumber, new Date().toISOString().split('T')[0])}
+                                        disabled={!txInputs[order.type === "P" ? order.poNumber : order.soNumber]}
                                     >
                                         Confirm Payment
                                     </button>
                                 </div>
-
                             </div>
                         </div>
                     ))}

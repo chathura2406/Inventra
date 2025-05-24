@@ -1,3 +1,376 @@
+h2 {
+    color: #444;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+}
+
+/* Pill-style Tab Navigation */
+.tab-container {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding: 0.5rem 0;
+    background: transparent;
+    border-bottom: none;
+    justify-content: center;
+}
+
+.tab-button {
+    background: transparent;
+    border: 2px solid #b73711;
+    outline: none;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #b73711;
+    padding: 0.5rem 2.2rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+        background 0.2s,
+        color 0.2s,
+        box-shadow 0.2s,
+        border-color 0.2s;
+    box-shadow: none;
+    position: relative;
+}
+
+.tab-button:hover,
+.tab-button:focus {
+    background: #ede9fe;
+    color: #080808;
+    border-color: #0d0d0d;
+}
+
+.tab-button.active {
+    background: linear-gradient(90deg, #b73711 60%, #e7af09c3 100%);
+    color: #fff;
+    border-color: #de6a05;
+    font-weight: 700;
+    box-shadow: 0 2px 12px rgba(139, 92, 246, 0.12);
+    z-index: 1;
+}
+
+/* Loading indicator */
+.loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+    color: #666;
+    font-size: 1.2rem;
+}
+
+/* Stocks Header */
+.stocks-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.add-button {
+    background-color: rgb(13, 44, 135);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.add-button:hover {
+    background-color: #0715de;
+}
+
+/* Stock Cards */
+.stock-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+}
+
+.stock-card {
+    background: linear-gradient(445deg, #4d1d03 0%, rgba(10, 5, 75, 0.249) 30%);
+    border: #0a0443 solid 1px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stock-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.card-image {
+    height: 160px;
+    overflow: hidden;
+}
+
+.card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.stock-card:hover .card-image img {
+    transform: scale(1.05);
+}
+
+.card-content {
+    padding: 1.25rem;
+}
+
+.card-content h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.2rem;
+    color: #ffffff;
+}
+
+.item-code {
+    color: #dcc8c8;
+    font-size: 0.9rem;
+    margin: 0 0 1rem 0;
+}
+
+.stock-info {
+    display: flex;
+    margin-bottom: 1rem;
+    gap: 1rem;
+}
+
+.stock-level {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.stock-level .label {
+    font-size: 0.8rem;
+    color: #e1d3d3;
+}
+
+.stock-level .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.card-actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.update-button,
+.delete-button {
+    flex: 1;
+    padding: 0.6rem 0;
+    border: none;
+    border-radius: 4px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.update-button {
+    background-color: #2d09afd5;
+    color: #f9f9f9;
+    border-radius: 10px;
+}
+
+.update-button:hover {
+    background-color: #050dff;
+}
+
+.delete-button {
+    background-color: #cb4a0acf;
+    color: #ffffff;
+    border-radius: 10px;
+}
+
+.delete-button:hover {
+    background-color: #ed5109;
+}
+
+/* Inventory Management Styles */
+.inventory-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    position: relative;
+}
+
+/* Modal styles - Improved */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: modalFadeIn 0.2s;
+}
+
+.modal {
+    background: linear-gradient(135deg, #08a9d5 0%, #040133ac 10%) !important;
+    color: #1d1d1d !important;
+    position: relative !important;
+    z-index: 2000 !important;
+    width: 100%;
+    max-width: 400px !important;
+    min-height: 200px !important;
+    max-height: 75vh;
+    /* NEW: Don't exceed 90% of viewport height */
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(4, 4, 4, 0.53);
+    padding: 2rem 1.5rem 1.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    animation: modalFadeIn 0.2s;
+    overflow-y: auto;
+    /* NEW: Scroll if content is too tall */
+    margin: 0;
+    /* Ensure no margin collapses the centering */
+    border: 5px solid #2c13bcbc;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: #f1f5f9;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    font-size: 1.2rem;
+    color: #64748b;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-close:hover {
+    background: #e0e7ef;
+}
+
+.modal h2 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    font-size: 1.3rem;
+    color: #ffffff;
+}
+
+.form-group {
+    margin-bottom: 1.2rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 500;
+    color: #ffffff;
+    text-align: left;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 0.7rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    background: #c3d3e3d9;
+    transition: border 0.2s;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #8B5CF6;
+    background: #fff;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.modal-actions button {
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.modal-actions button:first-child {
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+.save-button {
+    background-color: #8B5CF6;
+    color: white;
+}
+
+.save-button:hover {
+    background-color: #7C3AED;
+}
+
+@media (max-width: 500px) {
+    .modal {
+        max-width: 95vw !important;
+        padding: 1rem !important;
+    }
+}
+
+/* Responsive styles */
+@media (max-width: 768px) {
+    .inventory-container {
+        padding: 1rem;
+    }
+
+    .stock-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .tab-button {
+        padding: 0.5rem 1rem;
+    }
+
+    .modal {
+        width: 90%;
+        padding: 1.5rem;
+    }
+}
+
+/* History Table */
 .transactions-container {
     max-width: 1200px;
     margin: 0 auto;
@@ -48,7 +421,6 @@
     font-weight: 600;
     color: #e2e8f0;
     margin-bottom: 0.5rem;
-
 }
 
 .transaction-row:not(.header) {
@@ -90,7 +462,7 @@
     text-align: right;
 }
 
-/* Line chart */
+/* Chart styles */
 .chart-container {
     width: 80%;
     max-width: 800px;
@@ -126,7 +498,17 @@
     width: 100%;
     padding: 10px;
     font-size: 16px;
-    border: #080808;
+    border: none;
     border-radius: 30px;
     background: rgba(191, 210, 228, 0.964);
+}
+
+.qty-green {
+    color: #27ae60;
+    font-weight: 700;
+}
+
+.qty-red {
+    color: #e74c3c;
+    font-weight: 700;
 }

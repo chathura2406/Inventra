@@ -5,10 +5,7 @@ import com.sierra.inventra.dto.ConfirmOrdersDto;
 import com.sierra.inventra.dto.PurchaseOrderDto;
 import com.sierra.inventra.dto.TransactionsDto;
 import com.sierra.inventra.model.*;
-import com.sierra.inventra.repo.ConfirmOrdersRepo;
-import com.sierra.inventra.repo.PurchaseOrderRepo;
-import com.sierra.inventra.repo.RejectRepo;
-import com.sierra.inventra.repo.TransactionRepo;
+import com.sierra.inventra.repo.*;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
@@ -17,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -33,6 +31,9 @@ public class FMService {
     private PurchaseOrderRepo purchaseOrderRepo;
 
     @Autowired
+    private SellOrderRepo sellOrderRepo;
+
+    @Autowired
     private TransactionRepo transactionRepo;
 
     @Autowired
@@ -44,57 +45,114 @@ public class FMService {
     public List<PurchaseOrderDto> getConfirmOrders() {
 
 
-        List<PurchaseOrders> approvedOrders = purchaseOrderRepo.findByStatus("CONFIRMED");                //get all orders from the ConfirmOrder table
+        List<PurchaseOrders> approvedPurchaseOrders = purchaseOrderRepo.findByStatus("CONFIRMED");                //get all orders from the ConfirmOrder table
+        List<SellOrders> approvedSellOrders = sellOrderRepo.findByStatus("CONFIRMED");
+
         List<PurchaseOrderDto> result = new ArrayList<>();                                 //Create dto instance to save merged data from both Orders and ConfirmOrders table
 
-        for (PurchaseOrders confirm : approvedOrders) {                                     //Looping through every order in the confirmOrders List
+        for (PurchaseOrders pConfirm : approvedPurchaseOrders) {                                     //Looping through every order in the confirmOrders List
 
-            PurchaseOrderDto dto = new PurchaseOrderDto();
+            PurchaseOrderDto pDto = new PurchaseOrderDto();
 
             // Map simple fields from PurchaseOrders
-            dto.setPoNumber(confirm.getPoNumber());
-            dto.setQuantity(confirm.getQuantity());
-            dto.setRate(confirm.getRate());
-            dto.setTotalAmount(confirm.getTotalAmount());
-            dto.setDate(confirm.getDate());
-            dto.setStatus(confirm.getStatus());
+            pDto.setPoNumber(pConfirm.getPoNumber());
+            pDto.setQuantity(pConfirm.getQuantity());
+            pDto.setRate(pConfirm.getRate());
+            pDto.setTotalAmount(pConfirm.getTotalAmount());
+            pDto.setDate(pConfirm.getDate());
+            pDto.setStatus(pConfirm.getStatus());
+            pDto.setType("P");
 
-            // Map fields from related Supplier
-            Supplier supplier = confirm.getSupplier();
+            // Map fields from a related Supplier
+            Supplier supplier = pConfirm.getSupplier();
             if (supplier != null) {
-                dto.setSupVAT(supplier.getSupVat());
-                dto.setSupName(supplier.getSupName());
-                dto.setSupAddress(supplier.getSupAddress());
-                dto.setSupEmail(supplier.getSupEmail());
-                dto.setSupAccountNumber(supplier.getSupAccountNumber());
-                dto.setSupAccountBranch(supplier.getSupAccountBranch());
+                pDto.setSupVAT(supplier.getSupVat());
+                pDto.setSupName(supplier.getSupName());
+                pDto.setSupAddress(supplier.getSupAddress());
+                pDto.setSupEmail(supplier.getSupEmail());
+                pDto.setSupAccountNumber(supplier.getSupAccountNumber());
+                pDto.setSupAccountBranch(supplier.getSupAccountBranch());
             }
 
+            //  Map stock fields
+            Stocks stock = pConfirm.getItemCode();
+            if (stock != null) {
+                pDto.setItemCode(stock.getItemCode());
+                pDto.setItemName(stock.getItemName());
+            }
 
-
-            result.add(dto);
+            result.add(pDto);
         }
+
+
+            for (SellOrders sConfirm : approvedSellOrders) {                                     //Looping through every order in the confirmOrders List
+
+                PurchaseOrderDto sDto = new PurchaseOrderDto();
+
+                // Map simple fields from SellOrders
+                sDto.setSoNumber(sConfirm.getSoNumber());
+                sDto.setQuantity(sConfirm.getQuantity());
+                sDto.setRate(sConfirm.getRate());
+                sDto.setTotalAmount(sConfirm.getTotalAmount());
+                sDto.setDate(sConfirm.getDate());
+                sDto.setStatus(sConfirm.getStatus());
+                sDto.setType("S");
+
+                // Map fields from a related Customer
+                Customer customer = sConfirm.getCustomer();
+                if (customer != null) {
+                    sDto.setCusVAT(customer.getCusVat());
+                    sDto.setCusName(customer.getCusName());
+                    sDto.setCusAddress(customer.getCusAddress());
+                    sDto.setCusEmail(customer.getCusEmail());
+                    sDto.setCusAccountNumber(customer.getCusAccountNumber());
+                    sDto.setCusAccountBranch(customer.getCusAccountBranch());
+                }
+
+                //  Map stock fields
+                Stocks stock = sConfirm.getItemCode();
+                if (stock != null) {
+                    sDto.setItemCode(stock.getItemCode());
+                    sDto.setItemName(stock.getItemName());
+                }
+
+
+
+                result.add(sDto);
+
+
+            }
+
+        result.sort(Comparator.comparing(PurchaseOrderDto::getDate));
 
         return result;
     }
 
     public List<TransactionsDto> getTransactions() {
-        List<Transactions> transactions = transactionRepo.findAll();                   //get all orders from the ConfirmOrder table
-        List<TransactionsDto> result = new ArrayList<>();                                 //Create dto instance to save merged data from both PurchaseOrders and ConfirmOrders table
+        List<Transactions> transactions = transactionRepo.findAll();
+        List<TransactionsDto> result = new ArrayList<>();
 
-        for (Transactions tx : transactions) {                                     //Looping through every order in the confirmOrders List
+        for (Transactions tx : transactions) {
             TransactionsDto txdto = modelMapper.map(tx, TransactionsDto.class);
 
-            // Fetch related order details using a foreign key
-            PurchaseOrders order = tx.getPurchaseOrder();
-            Supplier supplier = order.getSupplier();
-            Stocks stocks = order.getItemCode();
+            if (tx.getPurchaseOrder() != null) {
+                PurchaseOrders order = tx.getPurchaseOrder();
+                txdto.setType("P");
+                txdto.setSupName(order.getSupplier().getSupName());
+                txdto.setItemName(order.getItemCode().getItemName());
+                txdto.setTotalAmount(order.getTotalAmount());
+                txdto.setQuantity(order.getQuantity());
+                txdto.setPoNumber(order.getPoNumber());
 
-            txdto.setSupName(supplier.getSupName());
-            txdto.setItemName(stocks.getItemName());
-            txdto.setTotalAmount(order.getTotalAmount());
-            txdto.setQuantity(order.getQuantity());
-            txdto.setPoNumber(order.getPoNumber());
+            } else if (tx.getSellOrder() != null) {
+                SellOrders order = tx.getSellOrder();
+                txdto.setType("S");
+                txdto.setCusName(order.getCustomer().getCusName()); // using supName field for now
+                txdto.setItemName(order.getItemCode().getItemName());
+                txdto.setTotalAmount(order.getTotalAmount());
+                txdto.setQuantity(order.getQuantity());
+                txdto.setSoNumber(order.getSoNumber()); // reuse poNumber field
+            }
 
             result.add(txdto);
         }
@@ -103,88 +161,142 @@ public class FMService {
     }
 
 
+
+
     @Transactional
     public String settleOrder(int poNumber, int txId, LocalDate date) {
         try {
-            //find the order by poNumber
+            // Find the order by poNumber
             List<ConfirmOrders> confirmOrders = confirmOrdersRepo.findByPurchaseOrder_PoNumber(poNumber);
+
             if (confirmOrders.isEmpty()) {
-                return "Order " + poNumber + " not found";
+                confirmOrders = confirmOrdersRepo.findBySellOrder_SoNumber(poNumber);
+
+                if (confirmOrders.isEmpty()) {
+                    return "Order " + poNumber + " not found";
+                }
             }
+
 
             ConfirmOrders confirmOrder = confirmOrders.get(0);
-            PurchaseOrders order = confirmOrder.getPurchaseOrder();
-            if (order == null) {
-                return "PurchaseOrder not linked to ConfirmOrder";
+            ConfirmOrders.orderType type = confirmOrder.getType();
+            if (type == ConfirmOrders.orderType.P) {
+                PurchaseOrders order = confirmOrder.getPurchaseOrder();
+                if (order == null) {
+                    return "PurchaseOrder not linked to ConfirmOrder";
+                }
+
+                order.setStatus("SETTLED");
+                purchaseOrderRepo.save(order);
+
+                Transactions transaction = new Transactions();
+                transaction.setTxId(txId);
+                transaction.setDate(date);
+                transaction.setPurchaseOrder(order);
+                transaction.setType(Transactions.orderType.P);
+
+                transactionRepo.save(transaction);
+
+                return "Purchase Order " + poNumber + " has been SETTLED.";
+
+            } else if (type == ConfirmOrders.orderType.S) {
+                SellOrders order = confirmOrder.getSellOrder();
+                if (order == null) {
+                    return "SellOrder not linked to ConfirmOrder";
+                }
+
+                order.setStatus("SETTLED");
+                sellOrderRepo.save(order);
+
+                Transactions transaction = new Transactions();
+                transaction.setTxId(txId);
+                transaction.setDate(date);
+                transaction.setSellOrder(order);
+                transaction.setType(Transactions.orderType.S);
+                transactionRepo.save(transaction);
+
+
+                return "Sales Order " + poNumber + " has been SETTLED.";
+
+            } else {
+                return "Unknown order type for order " + poNumber;
             }
 
-            //Update the status of the Order table as SETTLED
-            order.setStatus("SETTLED");
-            purchaseOrderRepo.save(order);
-
-            //Map the orders to transaction table
-            Transactions transaction = new Transactions();
-            transaction.setTxId(txId);
-            transaction.setDate(date);
-
-
-            transaction.setPurchaseOrder(order);
-
-            transactionRepo.save(transaction);
-
-
-            return "Order " + poNumber + " has been SETTLED.";
         } catch (Exception e) {
             e.printStackTrace();
             return "Failed to settle order: " + e.getMessage();
         }
     }
+
 
     @Transactional
-    public String rejectOrder(int poNumber, LocalDate date){
-
+    public String rejectOrder(int poNumber, LocalDate date) {
         try {
-            //find the order by poNumber
+            // Find the order by poNumber (could be PO or SO)
             List<ConfirmOrders> confirmOrders = confirmOrdersRepo.findByPurchaseOrder_PoNumber(poNumber);
             if (confirmOrders.isEmpty()) {
-                return "Order " + poNumber + " not found";
+                confirmOrders = confirmOrdersRepo.findBySellOrder_SoNumber(poNumber);
+
+                if (confirmOrders.isEmpty()) {
+                    return "Order " + poNumber + " not found";
+                }
             }
 
-            //get the relevant details from the order table
+            // Get the relevant ConfirmOrder
             ConfirmOrders confirmOrder = confirmOrders.get(0);
-            PurchaseOrders order = confirmOrder.getPurchaseOrder();
-            if (order == null) {
-                return "PurchaseOrder not linked to ConfirmOrder";
+            ConfirmOrders.orderType type = confirmOrder.getType();
+
+            if (type == ConfirmOrders.orderType.P) {
+                PurchaseOrders order = confirmOrder.getPurchaseOrder();
+                if (order == null) {
+                    return "PurchaseOrder not linked to ConfirmOrder";
+                }
+
+                order.setStatus("REJECTED");
+                purchaseOrderRepo.save(order);
+
+                RejectOrders rejectOrder = new RejectOrders();
+                rejectOrder.setRejectedBy("FM");
+                rejectOrder.setPurchaseOrder(order);
+                rejectOrder.setDate(date);
+                rejectOrder.setType(RejectOrders.orderType.P);
+
+                rejectRepo.save(rejectOrder);
+
+                return "Purchase Order " + poNumber + " has been REJECTED.";
+            } else if (type == ConfirmOrders.orderType.S) {
+                SellOrders order = confirmOrder.getSellOrder();
+                if (order == null) {
+                    return "SellOrder not linked to ConfirmOrder";
+                }
+
+                order.setStatus("REJECTED");
+                sellOrderRepo.save(order);
+
+                RejectOrders rejectOrder = new RejectOrders();
+                rejectOrder.setRejectedBy("FM");
+                rejectOrder.setSellOrder(order);
+                rejectOrder.setDate(date);
+                rejectOrder.setType(RejectOrders.orderType.S);
+
+                rejectRepo.save(rejectOrder);
+
+                return "Sales Order " + poNumber + " has been REJECTED.";
+            } else {
+                return "Unknown order type for order " + poNumber;
             }
 
-
-            //Update the status of the Order table as REJECTED
-            order.setStatus("REJECTED");
-            purchaseOrderRepo.save(order);
-
-
-            // Map the order to RejectOrders and set additional fields
-            RejectOrders rejectOrder = new RejectOrders();
-
-            rejectOrder.setRejectedBy("FM");   //Set the person rejecting the order
-
-            rejectOrder.setPurchaseOrder(order);
-            rejectOrder.setDate(date);
-            rejectRepo.save(rejectOrder);
-
-
-
-
-
-            return "Order " + poNumber + " has been REJECTED.";
         } catch (Exception e) {
             e.printStackTrace();
-            return "Failed to settle order: " + e.getMessage();
+            return "Failed to reject order: " + e.getMessage();
         }
-
-
-
     }
+
+
+
+
+
+
 
 
 }
