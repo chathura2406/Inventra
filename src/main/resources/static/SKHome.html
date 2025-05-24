@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Store Keeper</title>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    .container { width: 50%; margin: auto; }
+    input, button { margin: 5px; padding: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>Sales Manager</h2>
+
+  <button onclick="getSettledOrders()">Refresh Pending Orders</button>
+  <ul id="orderList"></ul>
+
+</div>
+
+<form onsubmit="AddNewItem(event)">
+  <h2>Add New Item</h2>
+
+  <label for="Item_Code">Item Code:</label>
+  <input type="text" id="Item_Code" name="Item_Code" required>
+
+  <label for="Item_Name">Item Name:</label>
+  <input type="text" id="Item_Name" name="Item_Name" required>
+
+  <label for="Max_Quantity">Maximum Quantity:</label>
+  <input type="number" id="Max_Quantity" name="max_Quantity" required>
+
+  <label for="Initial_Stock">Initial Stock:</label>
+  <input type="number" id="Initial_Stock" name="Initial_Stock" required>
+
+  <button type="submit">ADD</button>
+</form>
+
+<script>
+
+  const apiUrl = 'http://localhost:8080/api/v1';
+
+  function getSettledOrders() {
+    fetch(`${apiUrl}/getSettledOrders`)
+            .then(response => response.json())
+            .then(data => {
+              const orderList = document.getElementById('orderList');
+              orderList.innerHTML = '';
+              data.forEach(order => {
+                orderList.innerHTML += `<li>PO Number: ${order.poNumber} <br>
+                                                Name: ${order.supName} <br>
+                                                Item Code: ${order.itemCode} <br>
+                                                Item Name: ${order.itemName} <br>
+                                                Quantity: ${order.quantity} <br>
+                                                Rate(LKR): ${order.rate} <br>
+                                                Total Amount(LKR): ${order.totalAmount}<br>
+                                                <button onclick="rejectOrder(${order.poNumber})">Reject Order</button>
+                                                 <button onclick="finalizeOrder(${order.poNumber})">Accept Order</button><br></li>`;
+              });
+            });
+  }
+
+  function finalizeOrder(orderId) {
+    fetch(`${apiUrl}/${orderId}/finalize`, {
+      method: "PUT"
+    })
+            .then(response => response.text())
+            .then(message => {
+              alert(message); // Show success or error message
+              getSettledOrders(); // Refresh the order list
+            })
+            .catch(error => console.error('Error accepting order:', error));
+  }
+
+  function rejectOrder(orderId) {
+    fetch(`${apiUrl}/${orderId}/rejectBySk`, {
+      method: "PUT"
+    })
+            .then(response => response.text())
+            .then(message => {
+              alert(message); // Show success or error message
+              getSettledOrders(); // Refresh the order list
+            })
+            .catch(error => console.error('Error rejecting order:', error));
+  }
+
+  function AddNewItem(event) {
+    event.preventDefault(); // Prevent form reload
+
+    const itemCode = parseInt(document.getElementById('Item_Code').value);
+    const itemName = document.getElementById('Item_Name').value;
+    const maxStock = parseInt(document.getElementById('Max_Quantity').value);
+    const inStock = parseInt(document.getElementById('Initial_Stock').value);
+
+
+    fetch(`${apiUrl}/addItem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemCode, itemName, maxStock, inStock })
+    })
+            .then(response => {
+              if (!response.ok) {
+                throw new Error(`HTTP error! Status: ${response.status}`);
+              }
+              return response.json();
+            })
+            .then(data => {
+              alert("Order created successfully!");
+              console.log("Success:", data);
+            })
+            .catch(error => {
+              alert("Failed to create order.");
+              console.error("Error:", error);
+            });
+  }
+
+
+</script>
+</body>
+</html>

@@ -4,20 +4,19 @@ import com.sierra.inventra.dto.CustomerDto;
 import com.sierra.inventra.dto.PurchaseOrderDto;
 import com.sierra.inventra.dto.SellOrderDto;
 import com.sierra.inventra.dto.SupplierDto;
-import com.sierra.inventra.model.Customer;
-import com.sierra.inventra.model.PurchaseOrders;
-import com.sierra.inventra.model.SellOrders;
-import com.sierra.inventra.model.Supplier;
-import com.sierra.inventra.repo.CustomerRepo;
-import com.sierra.inventra.repo.PurchaseOrderRepo;
-import com.sierra.inventra.repo.SellOrderRepo;
-import com.sierra.inventra.repo.SupplierRepo;
+import com.example.crud.model.*;
+import com.example.crud.repo.*;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.sierra.inventra.model.*;
+import com.sierra.inventra.repo.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +25,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @Service
@@ -41,6 +41,9 @@ public class SEService {
     @Autowired
     private ModelMapper modelMapper;
 
+    @Autowired
+    private StockRepo stocksRepository;
+
     // Method to get all available item options for dropdown
     public List<String> getItemOptions() {
         return Arrays.asList(
@@ -51,8 +54,7 @@ public class SEService {
                 "B001 - BA",
                 "B002 - BB",
                 "B003 - BC",
-                "B004 - BD"
-        );
+                "B004 - BD");
     }
 
     public PurchaseOrderDto addPurchaseOrder(PurchaseOrderDto purchaseOrderDto) {
@@ -101,9 +103,6 @@ public class SEService {
         return rowsAffected > 0;
     }
 
-
-
-
     public byte[] generatePdf(Integer poNumber) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
@@ -148,8 +147,8 @@ public class SEService {
 
             // --- ITEM DETAILS ---
             document.add(new Paragraph("DESCRIPTION", sectionHeaderFont));
-            document.add(new Paragraph("Item Code: " + order.getItemCode(), normalFont));
-            document.add(new Paragraph("Item Name: " + order.getItemName(), normalFont));
+            document.add(new Paragraph("Item Code: " + order.getItemCode().getItemCode(), normalFont));
+            document.add(new Paragraph("Item Name: " + order.getItemCode().getItemName(), normalFont));
             document.add(new Paragraph("Quantity: " + order.getQuantity(), normalFont));
             document.add(new Paragraph("Unit Price: LKR " + order.getRate(), normalFont));
             document.add(new Paragraph("Total: LKR " + order.getTotalAmount(), normalFont));
@@ -176,7 +175,6 @@ public class SEService {
         return out.toByteArray();
     }
 
-
     public PurchaseOrderDto getOrderById(Integer poNumber) {
         PurchaseOrders order = purchaseOrderRepository.findById(poNumber)
                 .orElseThrow(() -> new RuntimeException("Order not found with PO Number: " + poNumber));
@@ -184,7 +182,7 @@ public class SEService {
         PurchaseOrderDto purchaseOrderDto = modelMapper.map(order, PurchaseOrderDto.class);
 
         // Combine item code and name for the dropdown selection
-        purchaseOrderDto.setItemSelection(order.getItemCode() + " - " + order.getItemName());
+        purchaseOrderDto.setItemSelection(order.getItemCode() + " - " + order.getItemCode().getItemName());
 
         return purchaseOrderDto;
     }
@@ -195,12 +193,11 @@ public class SEService {
                 .map(order -> {
                     PurchaseOrderDto dto = modelMapper.map(order, PurchaseOrderDto.class);
                     // Format item for display
-                    dto.setItemDisplay(order.getItemCode() + " - " + order.getItemName());
+                    dto.setItemDisplay(order.getItemCode() + " - " + order.getItemCode().getItemName());
                     return dto;
                 })
                 .collect(Collectors.toList());
     }
-
 
     public List<PurchaseOrderDto> getFilteredOrders(String status, LocalDate startDate, LocalDate endDate) {
         // Create base query specification
@@ -208,21 +205,18 @@ public class SEService {
 
         // Add status filter if provided
         if (status != null && !status.trim().isEmpty()) {
-            spec = spec.and((root, query, cb) ->
-                    cb.equal(cb.lower(root.get("status")), status.toLowerCase()));
+            spec = spec.and((root, query, cb) -> cb.equal(cb.lower(root.get("status")), status.toLowerCase()));
         }
 
         // Add date range filters if provided
         if (startDate != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.greaterThanOrEqualTo(root.get("orderDate"),
-                            startDate.atStartOfDay()));
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("orderDate"),
+                    startDate.atStartOfDay()));
         }
 
         if (endDate != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.lessThanOrEqualTo(root.get("orderDate"),
-                            endDate.atTime(23, 59, 59)));
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("orderDate"),
+                    endDate.atTime(23, 59, 59)));
         }
 
         // Execute query and convert results to DTOs
@@ -232,15 +226,15 @@ public class SEService {
                 .map(order -> {
                     PurchaseOrderDto dto = modelMapper.map(order, PurchaseOrderDto.class);
                     // Format item for display
-                    dto.setItemDisplay(order.getItemCode() + " - " + order.getItemName());
+                    dto.setItemDisplay(order.getItemCode() + " - " + order.getItemCode().getItemName());
                     return dto;
                 })
                 .collect(Collectors.toList());
     }
 
     public PurchaseOrderDto updatePurchaseOrderByPoNumber(int poNumber, PurchaseOrderDto purchaseOrderDto) {
-        // 1. Fetch existing order (MUST DO THIS)
-        PurchaseOrders existingOrder = purchaseOrderRepository.findByPoNumber(poNumber);
+        // 1. Fetch existing order with item JOIN FETCH to avoid lazy loading issues
+        PurchaseOrders existingOrder = purchaseOrderRepository.findByPoNumberWithItem(poNumber);
         if (existingOrder == null) {
             throw new IllegalArgumentException("Order not found for PO Number: " + poNumber);
         }
@@ -262,29 +256,39 @@ public class SEService {
         supplier.setSupAccountNumber(supplierDto.getSupAccountNumber());
         supplier.setSupAccountBranch(supplierDto.getSupAccountBranch());
 
-        supplier = supplierRepo.save(supplier); // Save and reassign
+        supplier = supplierRepo.save(supplier);
 
-        // 4. Set updated fields — DO NOT TOUCH poNumber
+        // 4. Update the linked Stock item
+        Stocks item = stocksRepository.findById(
+                purchaseOrderDto.getItemCode().getItemCode()
+        ).orElseThrow(() -> new IllegalArgumentException(
+                "Item not found with code: " + purchaseOrderDto.getItemCode().getItemCode()
+        ));
+
+        // 5. Set updated fields
         existingOrder.setSupplier(supplier);
-        existingOrder.setItemCode(purchaseOrderDto.getItemCode());
-        existingOrder.setItemName(purchaseOrderDto.getItemName());
+        existingOrder.setItemCode(item); // Set the entire Stocks entity
         existingOrder.setQuantity(purchaseOrderDto.getQuantity());
-        existingOrder.setRate(purchaseOrderDto.getRate().intValue());
-        existingOrder.setTotalAmount(purchaseOrderDto.getTotalAmount().intValue());
+        existingOrder.setRate(purchaseOrderDto.getRate());
+        existingOrder.setTotalAmount(purchaseOrderDto.getTotalAmount());
 
-        if (purchaseOrderDto.getOrderDate() != null) {
-            existingOrder.setOrderDate(purchaseOrderDto.getOrderDate());
+        if (purchaseOrderDto.getDate() != null) {
+            existingOrder.setDate(purchaseOrderDto.getDate());
         }
 
         if (purchaseOrderDto.getStatus() != null) {
             existingOrder.setStatus(purchaseOrderDto.getStatus());
         }
 
-        // 5. This WILL update the record, NOT insert
+        // 6. Save and return
         PurchaseOrders savedOrder = purchaseOrderRepository.save(existingOrder);
+        PurchaseOrderDto resultDto = modelMapper.map(savedOrder, PurchaseOrderDto.class);
 
-        // 6. Return mapped result
-        return modelMapper.map(savedOrder, PurchaseOrderDto.class);
+        // Set the combined item display string
+        resultDto.setItemDisplay(
+                savedOrder.getItemCode().getItemCode() + " - " + savedOrder.getItemCode().getItemName());
+
+        return resultDto;
     }
 
     @Autowired
@@ -293,7 +297,6 @@ public class SEService {
     @Autowired
     private CustomerRepo customerRepo;
 
-
     // Method to get all available item options for dropdown
     public List<String> getSellItemOptions() {
         return Arrays.asList(
@@ -301,8 +304,7 @@ public class SEService {
                 "S002 - Product B",
                 "S003 - Product C",
                 "S004 - Product D",
-                "S005 - Product E"
-        );
+                "S005 - Product E");
     }
 
     public SellOrderDto addSellOrder(SellOrderDto sellOrderDto) {
@@ -320,8 +322,8 @@ public class SEService {
         order.setCustomer(customer);
         order.setStatus("PENDING");
 
-        if (order.getOrderDate() == null) {
-            order.setOrderDate(LocalDate.now());
+        if (order.getDate() == null) {
+            order.setDate(LocalDate.now());
         }
 
         SellOrders savedOrder = sellOrderRepo.save(order);
@@ -339,18 +341,17 @@ public class SEService {
         Specification<SellOrders> spec = Specification.where(null);
 
         if (status != null && !status.trim().isEmpty()) {
-            spec = spec.and((root, query, cb) ->
-                    cb.equal(cb.lower(root.get("status")), status.toLowerCase()));
+            spec = spec.and((root, query, cb) -> cb.equal(cb.lower(root.get("status")), status.toLowerCase()));
         }
 
         if (startDate != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.greaterThanOrEqualTo(root.get("orderDate"), startDate.atStartOfDay()));
+            spec = spec
+                    .and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("orderDate"), startDate.atStartOfDay()));
         }
 
         if (endDate != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.lessThanOrEqualTo(root.get("orderDate"), endDate.atTime(23, 59, 59)));
+            spec = spec
+                    .and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("orderDate"), endDate.atTime(23, 59, 59)));
         }
 
         List<SellOrders> filteredOrders = sellOrderRepo.findAll(spec, Sort.by(Sort.Direction.DESC, "orderDate"));
@@ -359,11 +360,9 @@ public class SEService {
                 .collect(Collectors.toList());
     }
 
-
-
     public SellOrderDto updateSellOrderBySoNumber(int soNumber, SellOrderDto sellOrderDto) {
-        // 1. Fetch existing order
-        SellOrders existingOrder = sellOrderRepo.findById(soNumber)
+        // 1. Fetch existing order with item JOIN FETCH
+        SellOrders existingOrder = sellOrderRepo.findBySoNumberWithItem(soNumber)
                 .orElseThrow(() -> new IllegalArgumentException("Sell order not found for SO Number: " + soNumber));
 
         // 2. Only allow updates to PENDING orders
@@ -376,36 +375,41 @@ public class SEService {
         Customer customer = customerRepo.findById(customerDto.getCustomerVat())
                 .orElse(new Customer());
 
-       
-        customer.setCustomerName(customerDto.getCustomerName());
-        customer.setCustomerEmail(customerDto.getCustomerEmail());
-        customer.setCustomerAddress(customerDto.getCustomerAddress());
+        customer.setCusName(customerDto.getCustomerName());
+        customer.setCusEmail(customerDto.getCustomerEmail());
+        customer.setCusAddress(customerDto.getCustomerAddress());
+        customer = customerRepo.save(customer);
 
-        customer = customerRepo.save(customer); // Save and reassign
+        // 4. Update the linked Stock item
+        Stocks item = stocksRepository.findById(sellOrderDto.getItemCode())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Item not found with code: " + sellOrderDto.getItemCode()));
 
-        // 4. Set updated fields — DO NOT TOUCH soNumber
+        // 5. Set updated fields
         existingOrder.setCustomer(customer);
-        existingOrder.setItemCode(sellOrderDto.getItemCode());
-        existingOrder.setItemName(sellOrderDto.getItemName());
+        existingOrder.setItemCode(item); // Set the entire Stocks entity
         existingOrder.setQuantity(sellOrderDto.getQuantity());
         existingOrder.setRate(sellOrderDto.getRate());
         existingOrder.setTotalAmount(sellOrderDto.getTotalAmount());
 
         if (sellOrderDto.getOrderDate() != null) {
-            existingOrder.setOrderDate(sellOrderDto.getOrderDate());
+            existingOrder.setDate(sellOrderDto.getOrderDate());
         }
 
         if (sellOrderDto.getStatus() != null) {
             existingOrder.setStatus(sellOrderDto.getStatus());
         }
 
-        // 5. Save updated entity
+        // 6. Save and return
         SellOrders savedOrder = sellOrderRepo.save(existingOrder);
+        SellOrderDto resultDto = modelMapper.map(savedOrder, SellOrderDto.class);
 
-        // 6. Return mapped DTO
-        return modelMapper.map(savedOrder, SellOrderDto.class);
+        // Set the combined item display string
+        resultDto.setItemDisplay(
+                savedOrder.getItemCode().getItemCode() + " - " + savedOrder.getItemCode().getItemName());
+
+        return resultDto;
     }
-
 
     @Transactional
     public boolean deletePendingSellOrder(Integer soNumber) {
@@ -423,7 +427,6 @@ public class SEService {
         sellOrderRepo.deleteById(soNumber);
         return true;
     }
-
 
     public byte[] generateSellPdf(Integer soNumber) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -456,14 +459,14 @@ public class SEService {
             // Order details
             document.add(new Paragraph("ORDER DETAILS:", sectionHeaderFont));
             document.add(new Paragraph("SO Number: " + order.getSoNumber(), normalFont));
-            document.add(new Paragraph("Date: " + order.getOrderDate(), normalFont));
+            document.add(new Paragraph("Date: " + order.getDate(), normalFont));
             document.add(new Paragraph("Status: " + order.getStatus(), normalFont));
             document.add(new Paragraph("\n"));
 
             // Item details
             document.add(new Paragraph("ITEM DETAILS:", sectionHeaderFont));
-            document.add(new Paragraph("Item Code: " + order.getItemCode(), normalFont));
-            document.add(new Paragraph("Item Name: " + order.getItemName(), normalFont));
+            document.add(new Paragraph("Item Code: " + order.getItemCode().getItemCode(), normalFont));
+            document.add(new Paragraph("Item Name: " + order.getItemCode().getItemName(), normalFont));
             document.add(new Paragraph("Quantity: " + order.getQuantity(), normalFont));
             document.add(new Paragraph("Unit Price: $" + order.getRate(), normalFont));
             document.add(new Paragraph("Total Amount: $" + order.getTotalAmount(), normalFont));
@@ -483,7 +486,6 @@ public class SEService {
         return out.toByteArray();
     }
 
-
     public SellOrderDto getSellOrderBySoNumber(int soNumber) {
         SellOrders order = sellOrderRepo.findById(soNumber)
                 .orElseThrow(() -> new RuntimeException("Sell order not found with SO Number: " + soNumber));
@@ -491,9 +493,36 @@ public class SEService {
         SellOrderDto sellOrderDto = modelMapper.map(order, SellOrderDto.class);
 
         // Combine item code and name for the dropdown selection
-        sellOrderDto.setItemDisplay(order.getItemCode() + " - " + order.getItemName());
+        sellOrderDto.setItemDisplay(order.getItemCode() + " - " + order.getItemCode().getItemName());
 
         return sellOrderDto;
+    }
+
+    @Service
+    public class EmailService {
+        // Proper java.util.logging.Logger
+        private static final Logger logger = Logger.getLogger(EmailService.class.getName());
+
+        @Autowired
+        private JavaMailSender javaMailSender;
+
+        public void sendEmail(String to, String subject, String body) throws MailException {
+            try {
+                logger.info("Attempting to send email to: " + to);
+
+                SimpleMailMessage message = new SimpleMailMessage();
+                message.setTo(to);
+                message.setSubject(subject);
+                message.setText(body);
+
+                javaMailSender.send(message);
+                logger.info("Email sent successfully to: " + to);
+
+            } catch (MailException e) {
+                logger.severe("Failed to send email to " + to + ": " + e.getMessage());
+                throw e; // Re-throw to be handled by controller
+            }
+        }
     }
 
 }

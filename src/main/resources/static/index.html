@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Page</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .container { width: 50%; margin: auto; }
+        input, button { margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>User Login</h2>
+    <input type="text" id="user_Name" placeholder="User Name">
+    <input type="text" id="user_Password" placeholder="Password">
+    <button onclick="login()">login</button>
+    <p>Dont have an account?</p>
+    <button onclick="fetchToSignup()">signup</button>
+
+</div>
+
+
+
+<script>
+    const apiUrl = 'http://localhost:8080/api/v1';
+
+
+
+    function login() {
+        const password = document.getElementById('user_Password').value;
+        const username = document.getElementById('user_Name').value;
+
+        const formData = new URLSearchParams();
+        formData.append("username", username);
+        formData.append("password", password);
+
+        console.log("Sending request:", formData.toString()); // Debugging
+
+        fetch(`${apiUrl}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        })
+            .then(response => {
+                console.log("Response status:", response.status);
+                return response.text(); // Convert response to text
+            })
+            .then(data => {
+                console.log("Server response:", data);
+                alert(data); // Show response to verify it works
+            })
+            .catch(error => console.error("Fetch error:", error));
+    }
+
+
+    function fetchToSignup() {
+        window.location.href = `${apiUrl}/signUp`; // Redirects to the signup page
+    }
+
+
+</script>
+</body>
+</html>

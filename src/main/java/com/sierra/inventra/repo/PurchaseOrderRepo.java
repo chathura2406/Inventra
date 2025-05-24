@@ -24,5 +24,14 @@ public interface PurchaseOrderRepo extends JpaRepository<PurchaseOrders, Integer
     @Transactional
     @Query("DELETE FROM PurchaseOrders o WHERE o.poNumber = :poNumber AND LOWER(o.status) = 'pending'")
     int deleteIfPending(@Param("poNumber") Integer poNumber);
+
+
+    // Custom query to fetch PurchaseOrders with JOIN FETCH for Stocks
+    @Query("SELECT po FROM PurchaseOrders po JOIN FETCH po.itemCode WHERE po.poNumber = :poNumber")
+    PurchaseOrders findByPoNumberWithItem(@Param("poNumber") Integer poNumber);
+
+    // Fetch all orders with JOIN FETCH
+    @Query("SELECT po FROM PurchaseOrders po JOIN FETCH po.itemCode")
+    List<PurchaseOrders> findAllWithItem();
 }
 

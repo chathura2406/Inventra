@@ -8,7 +8,7 @@ import java.time.LocalDate;
 public class SellOrderDto {
     private Integer soNumber;
     private CustomerDto customer;
-    private String itemCode;
+    private int itemCode;
     private String itemName;
     private Integer quantity;
     private Double rate;

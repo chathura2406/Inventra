@@ -13,14 +13,14 @@ import java.util.List;
 @Data
 public class Customer {
     @Id
-    private int customerVat;
+    private int cusVat;
     // Correct getter for name (matches field type)
     @Getter
-    private String customerName;
-    // Correct getter for address (matches field type)
+    private String cusName;
+    // Correct getter for address (matches a field type)
     @Getter
-    private String customerAddress;
-    private String customerEmail;
+    private String cusAddress;
+    private String cusEmail;
 
     private String cusAccountNumber;
     private String cusAccountBranch;

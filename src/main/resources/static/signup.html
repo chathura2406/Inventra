@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signup Page</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .container { width: 50%; margin: auto; }
+        input, button { margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>User Management</h2>
+    <input type="text" id="userName" placeholder="User Name">
+    <input type="text" id="password" placeholder="Password">
+    <button onclick="addUser()">Add User</button>
+    <button onclick="updateUser()">Update User</button>
+    <button onclick="deleteUser()">Delete User</button>
+    <h3>Users List</h3>
+    <button onclick="getUsers()">Refresh Users</button>
+    <ul id="userList"></ul>
+</div>
+
+<script>
+    const apiUrl = 'http://localhost:8080/api/v1';
+
+    function getUsers() {
+        fetch(`${apiUrl}/getUsers`)
+            .then(response => response.json())
+            .then(data => {
+                const userList = document.getElementById('userList');
+                userList.innerHTML = '';
+                data.forEach(user => {
+                    userList.innerHTML += `<li>ID: ${user.id}, Name: ${user.username}</li>`;
+                });
+            });
+    }
+
+    function addUser() {
+        const password = document.getElementById('password').value;
+        const username = document.getElementById('userName').value;
+        fetch(`${apiUrl}/addUser`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        }).then(() => getUsers());
+    }
+
+    function updateUser() {
+        const password = document.getElementById('password').value;
+        const username = document.getElementById('userName').value;
+        fetch(`${apiUrl}/updateUser`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        }).then(() => getUsers());
+    }
+
+    function deleteUser() {
+        const password = document.getElementById('password').value;
+        const username = document.getElementById('userName').value;
+
+        const formData = new URLSearchParams();
+        formData.append("username", username);
+        formData.append("password", password);
+
+        fetch(`${apiUrl}/deleteUser`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        })
+            .then(response => {
+                console.log("Response status:", response.status);
+                return response.text(); // Convert response to text
+            })
+            .then(data => {
+                console.log("Server response:", data);
+                alert(data); // Show response to verify it works
+            })
+            .catch(error => console.error("Fetch error:", error));
+    }
+
+
+</script>
+</body>
+</html>

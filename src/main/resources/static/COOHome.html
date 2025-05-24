@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chief Operating Officer</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .container { width: 50%; margin: auto; }
+        input, button { margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Approved Orders</h2>
+
+    <button onclick="getApprovedOrders()">Refresh Pending Orders</button>
+    <ul id="orderList"></ul>
+
+</div>
+
+<script>
+
+    const apiUrl = 'http://localhost:8080/api/v1';
+
+    function getApprovedOrders() {
+        fetch(`${apiUrl}/getApprovedOrders`)
+            .then(response => response.json())
+            .then(data => {
+                const orderList = document.getElementById('orderList');
+                orderList.innerHTML = '';
+                data.forEach(order => {
+                    orderList.innerHTML += `<li>PO Number: ${order.poNumber} <br>
+                                                Name: ${order.supName} <br>
+                                                Item Name: ${order.itemName} <br>
+                                                Quantity: ${order.quantity} <br>
+                                                Rate(LKR): ${order.rate} <br>
+                                                Total Amount(LKR): ${order.totalAmount}<br>
+                                                <button onclick="rejectOrder(${order.poNumber})">Reject Order</button>
+                                                 <button onclick="ApproveOrder(${order.poNumber})">Approve Order</button><br></li>`;
+                });
+            });
+    }
+
+    function ApproveOrder(orderId) {
+        fetch(`${apiUrl}/${orderId}/approve`, {
+            method: "PUT"
+        })
+            .then(response => response.text())
+            .then(message => {
+                alert(message); // Show success or error message
+                getApprovedOrders(); // Refresh the order list
+            })
+            .catch(error => console.error('Error approving order:', error));
+    }
+
+    function rejectOrder(orderId) {
+        fetch(`${apiUrl}/${orderId}/rejectByCoo`, {
+            method: "PUT"
+        })
+            .then(response => response.text())
+            .then(message => {
+                alert(message); // Show success or error message
+                getApprovedOrders(); // Refresh the order list
+            })
+            .catch(error => console.error('Error rejecting order:', error));
+    }
+
+
+</script>
+</body>
+</html>

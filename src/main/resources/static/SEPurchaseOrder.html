@@ -663,6 +663,36 @@
         }
     }
 
+    async function sendInvoiceEmail(orderId, buttonElement) {
+        const originalContent = buttonElement.innerHTML;
+        buttonElement.disabled = true;
+        buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+        try {
+            const response = await fetch(`/api/purchase-orders/${orderId}/send-email`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            // Always parse as JSON
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Failed to send email');
+            }
+
+            alert(result.message || 'Email sent successfully');
+        } catch (error) {
+            console.error('Error:', error);
+            alert(error.message || 'An error occurred');
+        } finally {
+            buttonElement.innerHTML = originalContent;
+            buttonElement.disabled = false;
+        }
+    }
+
     function renderOrdersTable(page = 1) {
         currentPage = page;
         const startIndex = (page - 1) * ordersPerPage;
@@ -671,40 +701,40 @@
 
         if (paginatedOrders.length === 0) {
             ordersTableContainer.innerHTML = `
-                    <div class="no-orders">
-                        <i class="fas fa-clipboard"></i>
-                        <p>No orders found matching your criteria.</p>
-                    </div>
-                `;
+            <div class="no-orders">
+                <i class="fas fa-clipboard"></i>
+                <p>No orders found matching your criteria.</p>
+            </div>
+        `;
             return;
         }
 
         let tableHTML = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Order ID</th>
-                            <th>Supplier</th>
-                            <th>Item</th>
-                            <th>Quantity</th>
-                            <th>Amount</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Supplier</th>
+                    <th>Item</th>
+                    <th>Quantity</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
 
         paginatedOrders.forEach(order => {
             const orderDate = formatDateForDisplay(order.orderDate);
             let statusBadge;
 
             switch ((order.status || '').toLowerCase()) {
-                case 'Approved':
+                case 'approved':
                     statusBadge = '<span class="badge badge-success">Completed</span>';
                     break;
-                case 'REJECTED':
+                case 'rejected':
                     statusBadge = '<span class="badge badge-danger">Cancelled</span>';
                     break;
                 default:
@@ -714,73 +744,88 @@
             const supplierName = order.supplier ? order.supplier.supName : 'N/A';
 
             tableHTML += `
-                    <tr>
-                        <td>${order.poNumber}</td>
-                        <td>${supplierName}</td>
-                        <td>${order.itemName || 'N/A'} (${order.itemCode || 'N/A'})</td>
-                        <td>${order.quantity || 0}</td>
-                        <td>LKR ${(order.totalAmount || 0).toFixed(2)}</td>
-                        <td>${orderDate}</td>
-                        <td>${order.status}</td>
-                        <td>
-                            <button class="action-btn" title="View" onclick="viewOrder(${order.poNumber})">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            <button class="action-btn" title="Edit" onclick="editOrder(${order.poNumber})">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button class="action-btn" title="Delete" onclick="confirmDelete(${order.poNumber})">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                            <button class="action-btn" title="Download" onclick="fetchToDownload(${order.poNumber})">
-                                <i class="fas fa-download"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
+            <tr>
+                <td>${order.poNumber}</td>
+                <td>${supplierName}</td>
+                <td>${order.itemName || 'N/A'} (${order.itemCode || 'N/A'})</td>
+                <td>${order.quantity || 0}</td>
+                <td>LKR ${(order.totalAmount || 0).toFixed(2)}</td>
+                <td>${orderDate}</td>
+                <td>${statusBadge}</td>
+                <td class="action-buttons">
+                    <button class="action-btn" title="View" onclick="viewOrder(${order.poNumber})">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="action-btn" title="Edit" onclick="editOrder(${order.poNumber})">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="action-btn" title="Delete" onclick="confirmDelete(${order.poNumber})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    <button class="action-btn" title="Download" onclick="fetchToDownload(${order.poNumber})">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="action-btn" title="Send Email" onclick="sendInvoiceEmail(${order.poNumber}, this)">
+    <i class="fas fa-paper-plane"></i>
+</button>
+                </td>
+            </tr>
+        `;
         });
 
         tableHTML += `
-                    </tbody>
-                </table>
-            `;
+            </tbody>
+        </table>
+    `;
 
-        // Add pagination
+        // Add pagination controls
         const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
         if (totalPages > 1) {
-            tableHTML += `<div class="pagination">`;
+            tableHTML += `<div class="pagination"><ul>`;
 
             // Previous button
             if (currentPage > 1) {
                 tableHTML += `
-                        <li class="page-item">
-                            <a href="#" class="page-link" onclick="renderOrdersTable(${currentPage - 1})">&laquo;</a>
-                        </li>
-                    `;
+                <li class="page-item">
+                    <a href="#" class="page-link" onclick="renderOrdersTable(${currentPage - 1})">&laquo;</a>
+                </li>
+            `;
             }
 
             // Page numbers
             for (let i = 1; i <= totalPages; i++) {
                 tableHTML += `
-                        <li class="page-item">
-                            <a href="#" class="page-link ${i === currentPage ? 'active' : ''}" onclick="renderOrdersTable(${i})">${i}</a>
-                        </li>
-                    `;
+                <li class="page-item">
+                    <a href="#" class="page-link ${i === currentPage ? 'active' : ''}" onclick="renderOrdersTable(${i})">${i}</a>
+                </li>
+            `;
             }
 
             // Next button
             if (currentPage < totalPages) {
                 tableHTML += `
-                        <li class="page-item">
-                            <a href="#" class="page-link" onclick="renderOrdersTable(${currentPage + 1})">&raquo;</a>
-                        </li>
-                    `;
+                <li class="page-item">
+                    <a href="#" class="page-link" onclick="renderOrdersTable(${currentPage + 1})">&raquo;</a>
+                </li>
+            `;
             }
 
-            tableHTML += `</div>`;
+            tableHTML += `</ul></div>`;
         }
 
         ordersTableContainer.innerHTML = tableHTML;
+    }
+
+    // Helper function for toast notifications
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
     }
 
     async function handleOrderSubmit(e) {

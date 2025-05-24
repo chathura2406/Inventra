@@ -1,10 +1,12 @@
 package com.sierra.inventra.controller;
 
+import com.sierra.inventra.model.PurchaseOrders; // adjust to your actual package name
 
 import com.sierra.inventra.dto.PurchaseOrderDto;
 import com.sierra.inventra.dto.SellOrderDto;
+import com.sierra.inventra.model.Supplier;
+import com.sierra.inventra.repo.PurchaseOrderRepo;
 import com.sierra.inventra.service.SEService;
-import com.sierra.inventra.service.SellOrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -12,9 +14,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 
 @RestController
@@ -49,23 +54,37 @@ public class SEController {
     @PostMapping("/SalesExecutive/SubmitPurchaseOrder")
     public ResponseEntity<PurchaseOrderDto> addPurchaseOrder(@RequestBody PurchaseOrderDto purchaseOrderDto) {
         // Ensure orderDate is set to current date if not provided
-        if (purchaseOrderDto.getOrderDate() == null) {
-            purchaseOrderDto.setOrderDate(LocalDate.now());
+        if (purchaseOrderDto.getDate() == null) {
+            purchaseOrderDto.setDate(LocalDate.now());
         }
         PurchaseOrderDto createdOrder = seService.addPurchaseOrder(purchaseOrderDto);
         return new ResponseEntity<>(createdOrder, HttpStatus.CREATED);
     }
 
+
     @PutMapping("/UpdatePurchaseOrder/{poNumber}")
     public ResponseEntity<PurchaseOrderDto> updatePurchaseOrderByPoNumber(
             @PathVariable int poNumber,
             @RequestBody PurchaseOrderDto purchaseOrderDto) {
-        if (purchaseOrderDto.getPoNumber() == null || poNumber != purchaseOrderDto.getPoNumber()) {
-            throw new IllegalArgumentException("PO Number in path and body must match");
+
+        // First handle the null case separately
+        Integer dtoPoNumber = purchaseOrderDto.getPoNumber();
+        if (dtoPoNumber == null) {
+            throw new IllegalArgumentException("PO Number in request body cannot be null");
         }
-        PurchaseOrderDto updatedOrder = seService.updatePurchaseOrderByPoNumber(poNumber, purchaseOrderDto);
-        return ResponseEntity.ok(updatedOrder);
+
+        // Now safe to compare
+        if (poNumber != dtoPoNumber) {
+            throw new IllegalArgumentException(
+                    String.format("PO Number mismatch. Path: %d, Body: %d", poNumber, dtoPoNumber)
+            );
+        }
+
+        return ResponseEntity.ok(
+                seService.updatePurchaseOrderByPoNumber(poNumber, purchaseOrderDto)
+        );
     }
+
     // Download PDF
     @GetMapping("/SalesExecutive/download/{poNumber}")
     public ResponseEntity<byte[]> downloadPdf(@PathVariable Integer poNumber) {
@@ -157,6 +176,73 @@ public class SEController {
             return ResponseEntity.ok("Pending sell order deleted successfully.");
         } else {
             return ResponseEntity.status(404).body("Sell order not found or not in pending status.");
+        }
+    }
+
+    @RestController
+    @RequestMapping("/api/purchase-orders")
+    public class PurchaseOrderController {
+
+        @Autowired
+        private PurchaseOrderRepo purchaseOrderRepo;
+
+        @Autowired
+        private SEService.EmailService emailService;
+
+        @PostMapping("/{poNumber}/send-email")
+        public ResponseEntity<?> sendInvoiceToSupplier(@PathVariable Integer poNumber) {
+            try {
+                // 1. First get Optional<PurchaseOrders>, then call orElseThrow
+                PurchaseOrders order = purchaseOrderRepo.findById(poNumber)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Purchase order not found with number: " + poNumber));
+
+                // 2. Proper null-safe supplier email access
+                String supplierEmail = Optional.ofNullable(order.getSupplier())
+                        .map(Supplier::getSupEmail)
+                        .filter(email -> !email.isBlank())
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Supplier email not available for this order"));
+
+                // 3. Send email
+                String emailBody = generateInvoiceText(order);
+                emailService.sendEmail(supplierEmail, "Invoice for PO #" + poNumber, emailBody);
+
+                return ResponseEntity.ok(Map.of(
+                        "success", true,
+                        "message", "Email sent successfully",
+                        "poNumber", poNumber
+                ));
+
+            } catch (ResponseStatusException ex) {
+                return ResponseEntity.status(ex.getStatusCode())
+                        .body(Map.of(
+                                "success", false,
+                                "message", ex.getReason(),
+                                "poNumber", poNumber
+                        ));
+            } catch (Exception ex) {
+                return ResponseEntity.internalServerError()
+                        .body(Map.of(
+                                "success", false,
+                                "message", "Failed to send email: " + ex.getMessage(),
+                                "poNumber", poNumber
+                        ));
+            }
+        }
+
+        private String generateInvoiceText(PurchaseOrders order) {
+            return String.format(
+                    "Invoice #%d\nDate: %s\nSupplier: %s\nItem: %s\nQuantity: %d\nTotal: %.2f",
+                    order.getPoNumber(),
+                    order.getDate(),
+                    order.getSupplier().getSupName(),
+                    order.getItemCode().getItemName(),
+                    order.getQuantity(),
+                    order.getTotalAmount()
+            );
         }
     }
 }

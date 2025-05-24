@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .container { width: 50%; margin: auto; }
+        input, button { margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Confirmed Orders</h2>
+
+    <button onclick="getConfirmedOrders()">Refresh Pending Orders</button>
+    <ul id="orderList"></ul>
+
+</div>
+
+<div class="transaction-container">
+    <h2>Transaction History</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Transaction ID</th>
+            <th>PO Number</th>
+            <th>Supplier</th>
+            <th>Item</th>
+            <th>Rate</th>
+            <th>Quantity</th>
+            <th>Amount</th>
+        </tr>
+        </thead>
+        <tbody id="transactionTable">
+
+        </tbody>
+    </table>
+</div>
+
+<script>
+
+    const apiUrl = 'http://localhost:8080/api/v1';
+
+    function getConfirmedOrders() {
+        fetch(`${apiUrl}/getConfirmedOrders`)
+            .then(response => response.json())
+            .then(data => {
+                const orderList = document.getElementById('orderList');
+                orderList.innerHTML = '';
+                data.forEach(order => {
+                    orderList.innerHTML += `<li>PO Number: ${order.poNumber} <br>
+                                                Name: ${order.supName} <br>
+                                                Item Name: ${order.itemName} <br>
+                                                Quantity: ${order.quantity} <br>
+                                                Rate(LKR): ${order.rate} <br>
+                                                Total Amount(LKR): ${order.totalAmount}<br>
+                                                <button onclick="rejectOrder(${order.poNumber})">Reject Order</button>
+                                                <input type="text" id="txId" placeholder="Transaction ID">
+                                                 <button onclick="SettleOrder(${order.poNumber})">Approve Order</button><br></li>`;
+                });
+            });
+    }
+
+    function SettleOrder(orderId) {
+        const txId = document.getElementById("txId").value;
+
+        if (!txId) {
+            alert("Please enter a Transaction ID before approving the order.");
+            return;
+        }
+
+        fetch(`${apiUrl}/${orderId}/settle?txId=${txId}`, { // Send as query param
+            method: "PUT"
+        })
+            .then(response => response.text())
+            .then(message => {
+                alert(message); // Show success or error message
+                getConfirmedOrders(); // Refresh the order list
+                getSettledOrders();  //Refresh the history
+            })
+            .catch(error => console.error('Error settling the order:', error));
+    }
+
+    function rejectOrder(orderId) {
+        fetch(`${apiUrl}/${orderId}/rejectByFm`, {
+            method: "PUT"
+        })
+            .then(response => response.text())
+            .then(message => {
+                alert(message); // Show success or error message
+                getConfirmedOrders(); // Refresh the order list
+
+            })
+            .catch(error => console.error('Error rejecting order:', error));
+    }
+
+    function getSettledOrders() {
+        fetch(`${apiUrl}/getSettledOrdersHistory`)
+            .then(response => response.json())
+            .then(data => {
+                const transactionList = document.getElementById('transactionTable');
+                transactionList.innerHTML = '';
+
+                // Sort transactions by acceptTime (assuming it's a timestamp or ISO date string)
+                data.sort((a, b) => new Date(a.acceptTime) - new Date(b.acceptTime));
+
+
+                data.forEach(transaction => {
+                    transactionList.innerHTML += `
+                     <tr>
+                        <td>${transaction.txId}</td>
+                        <td>${transaction.poNumber}</td>
+                        <td>${transaction.supName}</td>
+                        <td>${transaction.itemName}</td>
+                        <td>${transaction.quantity}</td>
+                        <td>${transaction.rate}</td>
+                        <td>${transaction.totalAmount}</td>
+                    </tr>`;
+                });
+            });
+    }
+
+    // Load transactions when the page loads
+    document.addEventListener("DOMContentLoaded", getSettledOrders);
+    // Load orders when the page loads
+    document.addEventListener("DOMContentLoaded", getConfirmedOrders);
+</script>
+</body>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f4;
+        margin: 20px;
+        padding: 20px;
+    }
+
+    .transaction-container {
+        max-width: 800px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        overflow-x: auto;
+    }
+
+    h2 {
+        text-align: center;
+        color: #333;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    th, td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+    }
+
+    th {
+        background-color: #4CAF50;
+        color: white;
+    }
+
+    tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+
+    tr:hover {
+        background-color: #f1f1f1;
+    }
+
+    @media screen and (max-width: 600px) {
+        table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    }
+</style>
+</html>

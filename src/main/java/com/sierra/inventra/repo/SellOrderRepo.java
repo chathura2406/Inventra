@@ -1,4 +1,4 @@
-package com.sierra.inventrarepo;
+package com.sierra.inventra.repo;
 
 import com.sierra.inventra.model.SellOrders;
 import org.springframework.data.domain.Sort;
@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SellOrderRepo extends JpaRepository<SellOrders, Integer> {
@@ -22,4 +23,6 @@ public interface SellOrderRepo extends JpaRepository<SellOrders, Integer> {
     int deleteIfPending(@Param("soNumber") Integer soNumber);
 
     List<SellOrders> findAll(Specification<SellOrders> spec, Sort orderDate);
+    @Query("SELECT so FROM SellOrders so JOIN FETCH so.itemCode WHERE so.soNumber = :soNumber")
+    Optional<SellOrders> findBySoNumberWithItem(@Param("soNumber") Integer soNumber);
 }

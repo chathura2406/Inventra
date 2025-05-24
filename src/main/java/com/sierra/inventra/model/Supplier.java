@@ -26,4 +26,6 @@ public class Supplier {
     // One supplier can have many orders
     @OneToMany(mappedBy = "supplier", cascade = CascadeType.ALL)
     private List<PurchaseOrders> orders;
+
+
 }

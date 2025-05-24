@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
+
 import java.time.LocalDate;
 
 @Entity
@@ -17,25 +17,27 @@ public class SellOrders {
     private int soNumber;
 
     @ManyToOne
-    @JoinColumn(name = "customerVat")
+    @JoinColumn(name = "cusVat", referencedColumnName = "cusVat")
     private Customer customer;
 
-    private String itemCode;
-    private String itemName;
+    @OneToOne
+    @JoinColumn(name = "itemCode", referencedColumnName = "itemCode")
+    private Stocks itemCode;
+
+
     private int quantity;
     private double rate;
     private double totalAmount;
 
-    @CreationTimestamp
-    @Column(name = "order_date")
-    private LocalDate orderDate;
+
+    private LocalDate date;
 
     private String status;
 
     @PrePersist
     public void prePersist() {
-        if (orderDate == null) {
-            orderDate = LocalDate.now();
+        if (date == null) {
+            date = LocalDate.now();
         }
         if (status == null) {
             status = "PENDING";
