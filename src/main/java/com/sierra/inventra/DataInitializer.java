@@ -11,13 +11,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 @Configuration
 public class DataInitializer {
     @Bean
-    public CommandLineRunner initAdmin(UserRepo userRepository, BCryptPasswordEncoder passwordEncoder) {
+    public CommandLineRunner initAdmin(UserRepo userRepository, BCryptPasswordEncoder bCryptPasswordEncoder) {
         return args -> {
             if (!userRepository.existsByUsername("admin")) {
                 User admin = new User();
                 admin.setUsername("admin");
                 admin.setEmail("admin@inventra.com");
-                admin.setPassword(passwordEncoder.encode("admin123"));
+                admin.setPassword(bCryptPasswordEncoder.encode("admin123"));
                 admin.setRole(Role.COO);
                 admin.setFirstName("System");
                 admin.setLastName("Admin");

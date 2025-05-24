@@ -13,13 +13,18 @@ const UserManagement = () => {
     const loadUsers = async () => {
         try {
             setLoading(true);
+            const token = localStorage.getItem('token');
+            console.log('Token:', token); // Debug token
+            
             const response = await axios.get(`${apiUrl}/users`, {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Authorization': `Bearer ${token}`
                 }
             });
+            console.log('Response:', response.data); // Debug response
             setUsers(response.data);
         } catch (err) {
+            console.error('Error details:', err.response || err); // Debug error
             setError('Error loading users');
             setMessage(err.response?.data || 'Error loading users');
         } finally {
@@ -58,10 +63,10 @@ const UserManagement = () => {
             <table className="users-table">
                 <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Username</th>
                         <th>Email</th>
                         <th>Role</th>
-                        <th>Name</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -75,10 +80,10 @@ const UserManagement = () => {
                     ) : (
                         users.map(user => (
                             <tr key={user.id}>
+                                <td>{user.id}</td>
                                 <td>{user.username}</td>
                                 <td>{user.email}</td>
                                 <td>{user.role}</td>
-                                <td>{`${user.firstName} ${user.lastName}`}</td>
                                 <td>
                                     <button 
                                         onClick={() => deleteUser(user.id)}

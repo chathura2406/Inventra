@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @CrossOrigin
@@ -79,7 +80,10 @@ public class COOController {
         }
 
         // Get all users except COO
-        List<User> users = userRepository.findByRole(Role.COO);
-        return ResponseEntity.ok(users);
+        List<User> allUsers = userRepository.findAll();
+        List<User> filteredUsers = allUsers.stream()
+                .filter(user -> user.getRole() != Role.COO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(filteredUsers);
     }
 }

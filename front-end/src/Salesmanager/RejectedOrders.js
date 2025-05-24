@@ -55,8 +55,7 @@ const RejectedOrders = () => {
                     <thead>
                         <tr>
                             <th>Order Number</th>
-                            <th>Item Code</th>
-                            <th>Quantity</th>
+                            <th>Reason</th>
                             <th>Action</th>
                         </tr>
                     </thead>
@@ -64,8 +63,7 @@ const RejectedOrders = () => {
                         {rejectedOrders.map((order) => (
                             <tr key={order.poNumber || order.soNumber}>
                                 <td>{order.poNumber || order.soNumber}</td>
-                                <td>{order.itemCode}</td>
-                                <td>{order.quantity}</td>
+                                <td>{order.reason || 'No reason provided'}</td>
                                 <td>
                                     <button
                                         className="btn btn-danger btn-sm"
