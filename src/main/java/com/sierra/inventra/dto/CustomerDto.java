@@ -4,10 +4,10 @@ import lombok.Data;
 
 @Data
 public class CustomerDto {
-    private Integer customerVat;
-    private String customerName;
-    private String customerAddress;
-    private String customerEmail;
+    private Integer cusVat;
+    private String cusName;
+    private String cusAddress;
+    private String cusEmail;
     private String cusAccountNumber;
     private String cusAccountBranch;
 

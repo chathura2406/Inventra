@@ -79,17 +79,18 @@ const SellOrders = () => {
   const [formData, setFormData] = useState({
     customer: {
       customerName: '',
-      customerVAT: '',
+      customerVat: '',
       customerAddress: '',
       customerEmail: '',
       customerAccountNumber: '',
       customerAccountBranch: ''
     },
     itemCode: '',
-    itemName: '',
     quantity: '',
     rate: '',
-    totalAmount: ''
+    totalAmount: '',
+    date: new Date().toISOString().split('T')[0],
+    status: 'PENDING'
   });
 
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -218,47 +219,114 @@ const SellOrders = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // Validate required fields
+      if (!formData.customer.customerName || !formData.customer.customerVat || !formData.itemCode || !formData.quantity || !formData.rate) {
+        setError({
+          message: 'Validation Error',
+          details: 'Please fill in all required fields',
+          severity: 'error'
+        });
+        return;
+      }
+
+      // Validate numeric fields
+      if (isNaN(parseInt(formData.customer.customerVat)) || 
+          isNaN(parseInt(formData.quantity)) || 
+          isNaN(parseInt(formData.rate))) {
+        setError({
+          message: 'Validation Error',
+          details: 'Please enter valid numbers for VAT, quantity, and rate',
+          severity: 'error'
+        });
+        return;
+      }
+
       const orderData = {
         customer: {
-          customerName: formData.customer.customerName,
-          customerVat: formData.customer.customerVAT,
-          customerAddress: formData.customer.customerAddress,
-          customerEmail: formData.customer.customerEmail,
-          cusAccountNumber: formData.customer.customerAccountNumber,
-          cusAccountBranch: formData.customer.customerAccountBranch
+          cusName: formData.customer.customerName,
+          cusVat: parseInt(formData.customer.customerVat),
+          cusAddress: formData.customer.customerAddress || '',
+          cusEmail: formData.customer.customerEmail || '',
+          cusAccountNumber: formData.customer.customerAccountNumber || '',
+          cusAccountBranch: formData.customer.customerAccountBranch || ''
         },
-        itemCode: formData.itemCode.split('|')[0],
-        itemName: formData.itemCode.split('|')[1],
+        itemCode: {
+          itemCode: parseInt(formData.itemCode)
+        },
         quantity: parseInt(formData.quantity),
-        rate: parseFloat(formData.rate),
-        totalAmount: parseFloat(formData.totalAmount)
+        rate: parseInt(formData.rate),
+        totalAmount: parseInt(formData.totalAmount),
+        date: formData.date,
+        status: selectedOrder?.status || 'PENDING'
       };
 
-      const endpoint = selectedOrder
-        ? `${API_URL}${API_ENDPOINTS.UPDATE_ORDER.replace('{soNumber}', selectedOrder.soNumber)}`
-        : `${API_URL}${API_ENDPOINTS.CREATE_ORDER}`;
-      
-      const method = selectedOrder ? 'put' : 'post';
-      
-      const response = await axios({
-        method,
-        url: endpoint,
-        data: orderData,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
+      console.log('Submitting order data:', orderData); // Debug log
+
+      let response;
+      if (selectedOrder) {
+        // Update existing order
+        response = await axios.put(`${API_URL}/sell-orders/${selectedOrder.soNumber}`, orderData, {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        });
+      } else {
+        // Create new order
+        response = await axios.post(`${API_URL}/SubmitSellOrder`, orderData, {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        });
+      }
 
       if (response.data) {
         setOpenModal(false);
+        setSelectedOrder(null); // Clear selected order after successful update
         fetchOrders();
-        setError(null);
+        setFormData({
+          customer: {
+            customerName: '',
+            customerVat: '',
+            customerAddress: '',
+            customerEmail: '',
+            customerAccountNumber: '',
+            customerAccountBranch: ''
+          },
+          itemCode: '',
+          quantity: '',
+          rate: '',
+          totalAmount: '',
+          date: new Date().toISOString().split('T')[0],
+          status: 'PENDING'
+        });
+        // Show success message
+        setError({
+          message: 'Success',
+          details: selectedOrder ? 'Order updated successfully' : 'Order created successfully',
+          severity: 'success'
+        });
       }
     } catch (err) {
-      console.error('Error submitting order:', err);
+      console.error('Error saving order:', err);
+      let errorMessage = 'Failed to save order';
+      let errorDetails = '';
+
+      if (err.response) {
+        errorMessage = `Error ${err.response.status}`;
+        errorDetails = err.response.data?.message || err.response.data?.details || 'Server error occurred';
+        console.error('Server response:', err.response.data); // Debug log
+      } else if (err.request) {
+        errorDetails = 'No response from server. Please check your connection.';
+      } else {
+        errorDetails = err.message;
+      }
+
       setError({
-        message: 'Failed to submit order',
-        details: err.response?.data?.message || 'Please try again later'
+        message: errorMessage,
+        details: errorDetails,
+        severity: 'error'
       });
     }
   };
@@ -325,18 +393,19 @@ const SellOrders = () => {
     setSelectedOrder(order);
     setFormData({
       customer: {
-        customerName: order.customer?.customerName || '',
-        customerVAT: order.customer?.customerVAT || '',
-        customerAddress: order.customer?.customerAddress || '',
-        customerEmail: order.customer?.customerEmail || '',
-        customerAccountNumber: order.customer?.customerAccountNumber || '',
-        customerAccountBranch: order.customer?.customerAccountBranch || ''
+        customerName: order.customer?.cusName || '',
+        customerVat: order.customer?.cusVat || '',
+        customerAddress: order.customer?.cusAddress || '',
+        customerEmail: order.customer?.cusEmail || '',
+        customerAccountNumber: order.customer?.cusAccountNumber || '',
+        customerAccountBranch: order.customer?.cusAccountBranch || ''
       },
-      itemCode: order.itemCode || '',
-      itemName: order.itemName || '',
+      itemCode: order.itemCode?.itemCode || '',
       quantity: order.quantity || '',
       rate: order.rate || '',
-      totalAmount: order.totalAmount || ''
+      totalAmount: order.totalAmount || '',
+      date: order.date ? new Date(order.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      status: order.status || 'PENDING'
     });
     setOpenModal(true);
   };
@@ -384,7 +453,7 @@ const SellOrders = () => {
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       {error && (
         <Alert 
-          severity="error" 
+          severity={error.severity} 
           sx={{ mb: 2 }}
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
@@ -500,17 +569,18 @@ const SellOrders = () => {
               setFormData({
                 customer: {
                   customerName: '',
-                  customerVAT: '',
+                  customerVat: '',
                   customerAddress: '',
                   customerEmail: '',
                   customerAccountNumber: '',
                   customerAccountBranch: ''
                 },
                 itemCode: '',
-                itemName: '',
                 quantity: '',
                 rate: '',
-                totalAmount: ''
+                totalAmount: '',
+                date: new Date().toISOString().split('T')[0],
+                status: 'PENDING'
               });
               setOpenModal(true);
             }}
@@ -602,20 +672,16 @@ const SellOrders = () => {
                   }}
                 >
                   <TableCell sx={{ color: 'text.primary' }}>{order.soNumber}</TableCell>
-                  <TableCell sx={{ color: 'text.primary' }}>{order.customer?.customerName}</TableCell>
-                  <TableCell sx={{ color: 'text.primary' }}>{order.itemName}</TableCell>
-                  <TableCell sx={{ color: 'text.primary' }}>{order.quantity}</TableCell>
-                  <TableCell sx={{ color: 'text.primary' }}>LKR {order.totalAmount}</TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>{order.customer?.cusName || 'N/A'}</TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>{order.itemDisplay || 'N/A'}</TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>{order.quantity?.toLocaleString() || 'N/A'}</TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>LKR {order.totalAmount?.toLocaleString() || 'N/A'}</TableCell>
                   <TableCell sx={{ color: 'text.primary' }}>
                     {order.orderDate ? new Date(order.orderDate).toLocaleDateString('en-US', {
                       year: 'numeric',
                       month: 'short',
                       day: 'numeric'
-                    }) : new Date().toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric'
-                    })}
+                    }) : 'N/A'}
                   </TableCell>
                   <TableCell>
                     <Chip
@@ -756,8 +822,8 @@ const SellOrders = () => {
                   <TextField
                     fullWidth
                     label="Customer VAT Number*"
-                    name="customer.customerVAT"
-                    value={formData.customer.customerVAT}
+                    name="customer.customerVat"
+                    value={formData.customer.customerVat}
                     onChange={handleFormChange}
                     required
                     type="number"
@@ -817,21 +883,18 @@ const SellOrders = () => {
               <Grid container spacing={3}>
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth required sx={{ mb: 2 }}>
-                    <InputLabel>Item*</InputLabel>
+                    <InputLabel>Item Code*</InputLabel>
                     <Select
                       name="itemCode"
                       value={formData.itemCode}
                       onChange={handleFormChange}
-                      label="Item*"
+                      label="Item Code*"
                     >
-                      <MenuItem value="">-- Select an item --</MenuItem>
-                      <MenuItem value="A001|AAA">A001 - AAA</MenuItem>
-                      <MenuItem value="A002|AAA">A002 - AAA</MenuItem>
-                      <MenuItem value="A003|AAA">A003 - AAA</MenuItem>
-                      <MenuItem value="B001|BBB">B001 - BBB</MenuItem>
-                      <MenuItem value="B002|AAA">B002 - AAA</MenuItem>
-                      <MenuItem value="B003|AAA">B003 - AAA</MenuItem>
-                      <MenuItem value="B004|CCC">B004 - CCC</MenuItem>
+                      <MenuItem value="">-- Select an item code --</MenuItem>
+                      <MenuItem value="1001">1001</MenuItem>
+                      <MenuItem value="1002">1002</MenuItem>
+                      <MenuItem value="1003">1003</MenuItem>
+                      <MenuItem value="1004">1004</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -937,27 +1000,27 @@ const SellOrders = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Name</Typography>
-                      <Typography variant="body1">{selectedOrderForView.customer?.customerName}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.customer?.cusName || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">VAT Number</Typography>
-                      <Typography variant="body1">{selectedOrderForView.customer?.customerVat}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.customer?.cusVat || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12}>
                       <Typography variant="body2" color="text.secondary">Address</Typography>
-                      <Typography variant="body1">{selectedOrderForView.customer?.customerAddress}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.customer?.cusAddress || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Email</Typography>
-                      <Typography variant="body1">{selectedOrderForView.customer?.customerEmail}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.customer?.cusEmail || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Account Number</Typography>
-                      <Typography variant="body1">{selectedOrderForView.customer?.cusAccountNumber}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.customer?.cusAccountNumber || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12}>
                       <Typography variant="body2" color="text.secondary">Account Branch</Typography>
-                      <Typography variant="body1">{selectedOrderForView.customer?.cusAccountBranch}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.customer?.cusAccountBranch || 'N/A'}</Typography>
                     </Grid>
                   </Grid>
                 </Paper>
@@ -971,26 +1034,22 @@ const SellOrders = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Order Number</Typography>
-                      <Typography variant="body1">{selectedOrderForView.soNumber}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.soNumber || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Order Date</Typography>
                       <Typography variant="body1">
-                        {selectedOrderForView.orderDate ? new Date(selectedOrderForView.orderDate).toLocaleDateString('en-US', {
+                        {selectedOrderForView.date ? new Date(selectedOrderForView.date).toLocaleDateString('en-US', {
                           year: 'numeric',
                           month: 'short',
                           day: 'numeric'
-                        }) : new Date().toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric'
-                        })}
+                        }) : 'N/A'}
                       </Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Status</Typography>
                       <Chip
-                        label={selectedOrderForView.status}
+                        label={selectedOrderForView.status || 'N/A'}
                         color={
                           selectedOrderForView.status === 'COMPLETED' ? 'success' :
                           selectedOrderForView.status === 'PENDING' ? 'warning' :
@@ -1002,7 +1061,7 @@ const SellOrders = () => {
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Total Amount</Typography>
                       <Typography variant="body1">
-                        ${selectedOrderForView.totalAmount?.toFixed(2)}
+                        LKR {selectedOrderForView.totalAmount?.toLocaleString() || 'N/A'}
                       </Typography>
                     </Grid>
                   </Grid>
@@ -1017,20 +1076,20 @@ const SellOrders = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Item Code</Typography>
-                      <Typography variant="body1">{selectedOrderForView.itemCode}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.itemCode?.itemCode || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Item Name</Typography>
-                      <Typography variant="body1">{selectedOrderForView.itemName}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.itemCode?.itemName || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Quantity</Typography>
-                      <Typography variant="body1">{selectedOrderForView.quantity}</Typography>
+                      <Typography variant="body1">{selectedOrderForView.quantity?.toLocaleString() || 'N/A'}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="body2" color="text.secondary">Rate</Typography>
                       <Typography variant="body1">
-                        ${selectedOrderForView.rate?.toFixed(2)}
+                        LKR {selectedOrderForView.rate?.toLocaleString() || 'N/A'}
                       </Typography>
                     </Grid>
                   </Grid>
