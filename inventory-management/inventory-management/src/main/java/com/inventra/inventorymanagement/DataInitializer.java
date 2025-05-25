@@ -1,12 +1,19 @@
 package com.inventra.inventorymanagement;
 
+import com.inventra.inventorymanagement.model.Product;
 import com.inventra.inventorymanagement.model.Role;
 import com.inventra.inventorymanagement.model.User;
+import com.inventra.inventorymanagement.repository.ProductRepository;
 import com.inventra.inventorymanagement.repository.UserRepository;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import java.util.List;
+
 
 @Configuration
 public class DataInitializer {
@@ -31,4 +38,17 @@ public class DataInitializer {
             }
         };
     }
+    @Autowired
+    private ProductRepository productRepository;
+
+    @PostConstruct
+    public void initProduct() {
+        if (productRepository.count() == 0) {
+            productRepository.saveAll(List.of(
+                    Product.builder().name("Forklift").category("Warehouse").quantity(2).price(30000).build(),
+                    Product.builder().name("Pallet Jack").category("Handling").quantity(5).price(500).build()
+            ));
+        }
+    }
+
 }

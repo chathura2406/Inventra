@@ -19,10 +19,10 @@ public class AuthController {
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final LoginHistoryRepository loginHistoryRepository;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final BCryptPasswordEncoder passwordEncoder;
 
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody User user) {
+    @PostMapping("/signup")
+    public ResponseEntity<?> signup(@RequestBody User user) {
         if (userRepository.existsByUsername(user.getUsername())) {
             return ResponseEntity.badRequest().body("Username already taken");
         }
