@@ -95,16 +95,31 @@ const SellOrders = () => {
 
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedOrderForView, setSelectedOrderForView] = useState(null);
+  const [itemOptions, setItemOptions] = useState([]);
 
   useEffect(() => {
     fetchOrders();
+  }, []);
+
+  useEffect(() => {
+    // Fetch item options for dropdown
+    const fetchItemOptions = async () => {
+      try {
+        const response = await axios.get('http://localhost:8080/api/v1/sell-items/options');
+        setItemOptions(response.data || []);
+      } catch (err) {
+        console.error('Failed to fetch item options:', err);
+        setItemOptions([]);
+      }
+    };
+    fetchItemOptions();
   }, []);
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
       const response = await axios.get(`${API_URL}${API_ENDPOINTS.GET_ALL_ORDERS}`);
-      
+
       if (response.data) {
         const formattedOrders = response.data.map(order => ({
           ...order,
@@ -113,7 +128,7 @@ const SellOrders = () => {
           rate: parseFloat(order.rate),
           totalAmount: parseFloat(order.totalAmount)
         }));
-        
+
         setOrders(formattedOrders);
         setFilteredOrders(formattedOrders);
         setError(null);
@@ -136,11 +151,11 @@ const SellOrders = () => {
 
   const applyFilters = () => {
     let filtered = [...orders];
-    
+
     // Search filter
     if (filters.search) {
       const searchTerm = filters.search.toLowerCase().trim();
-      filtered = filtered.filter(order => 
+      filtered = filtered.filter(order =>
         (order.customer?.customerName?.toLowerCase().includes(searchTerm)) ||
         (order.itemName?.toLowerCase().includes(searchTerm)) ||
         (order.itemCode?.toString().includes(searchTerm)) ||
@@ -150,7 +165,7 @@ const SellOrders = () => {
 
     // Status filter
     if (filters.status) {
-      filtered = filtered.filter(order => 
+      filtered = filtered.filter(order =>
         order.status?.toLowerCase() === filters.status.toLowerCase()
       );
     }
@@ -230,9 +245,9 @@ const SellOrders = () => {
       }
 
       // Validate numeric fields
-      if (isNaN(parseInt(formData.customer.customerVat)) || 
-          isNaN(parseInt(formData.quantity)) || 
-          isNaN(parseInt(formData.rate))) {
+      if (isNaN(parseInt(formData.customer.customerVat)) ||
+        isNaN(parseInt(formData.quantity)) ||
+        isNaN(parseInt(formData.rate))) {
         setError({
           message: 'Validation Error',
           details: 'Please enter valid numbers for VAT, quantity, and rate',
@@ -336,7 +351,7 @@ const SellOrders = () => {
       const response = await axios.delete(
         `${API_URL}${API_ENDPOINTS.DELETE_ORDER.replace('{soNumber}', selectedOrder.soNumber)}`
       );
-      
+
       if (response.data) {
         setOpenDeleteModal(false);
         fetchOrders();
@@ -357,28 +372,28 @@ const SellOrders = () => {
         `${API_URL}${API_ENDPOINTS.DOWNLOAD_ORDER.replace('{soNumber}', soNumber)}`,
         { responseType: 'blob' }
       );
-      
+
       // Create a blob from the PDF Stream
       const file = new Blob([response.data], { type: 'application/pdf' });
-      
+
       // Create a URL for the blob
       const fileURL = window.URL.createObjectURL(file);
-      
+
       // Create a temporary link element
       const link = document.createElement('a');
       link.href = fileURL;
       link.download = `sell_order_${soNumber}.pdf`;
-      
+
       // Append to html link element page
       document.body.appendChild(link);
-      
+
       // Start download
       link.click();
-      
+
       // Clean up and remove the link
       link.parentNode.removeChild(link);
       window.URL.revokeObjectURL(fileURL);
-      
+
       setError(null);
     } catch (err) {
       console.error('Error downloading order:', err);
@@ -415,7 +430,7 @@ const SellOrders = () => {
       const response = await axios.get(
         `${API_URL}${API_ENDPOINTS.GET_SINGLE_ORDER.replace('{soNumber}', soNumber)}`
       );
-      
+
       if (response.data) {
         setSelectedOrderForView(response.data);
         setViewDialogOpen(true);
@@ -452,14 +467,14 @@ const SellOrders = () => {
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       {error && (
-        <Alert 
-          severity={error.severity} 
+        <Alert
+          severity={error.severity}
           sx={{ mb: 2 }}
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button 
-                color="inherit" 
-                size="small" 
+              <Button
+                color="inherit"
+                size="small"
                 onClick={fetchOrders}
               >
                 Retry
@@ -551,10 +566,10 @@ const SellOrders = () => {
       </Paper>
 
       <Paper sx={{ p: 3 }}>
-        <Box 
-          display="flex" 
-          justifyContent="space-between" 
-          alignItems="center" 
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          alignItems="center"
           mb={3}
         >
           <Typography variant="h6">
@@ -593,49 +608,49 @@ const SellOrders = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Order ID</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Customer</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Item</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Quantity</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Amount</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Date</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Status</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
@@ -645,7 +660,7 @@ const SellOrders = () => {
             </TableHead>
             <TableBody>
               {currentOrders.map((order) => (
-                <TableRow 
+                <TableRow
                   key={order.soNumber}
                   sx={{
                     transition: 'all 0.3s ease',
@@ -688,8 +703,8 @@ const SellOrders = () => {
                       label={order.status}
                       color={
                         order.status === 'COMPLETED' ? 'success' :
-                        order.status === 'PENDING' ? 'warning' :
-                        order.status === 'CANCELLED' ? 'error' : 'default'
+                          order.status === 'PENDING' ? 'warning' :
+                            order.status === 'CANCELLED' ? 'error' : 'default'
                       }
                       sx={{
                         fontWeight: 600,
@@ -703,7 +718,7 @@ const SellOrders = () => {
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleViewOrder(order.soNumber)}
                         sx={{
                           color: 'primary.main',
@@ -716,7 +731,7 @@ const SellOrders = () => {
                       >
                         <ViewIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleEdit(order)}
                         sx={{
                           color: 'success.main',
@@ -729,7 +744,7 @@ const SellOrders = () => {
                       >
                         <EditIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => {
                           setSelectedOrder(order);
                           setOpenDeleteModal(true);
@@ -745,7 +760,7 @@ const SellOrders = () => {
                       >
                         <DeleteIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleDownload(order.soNumber)}
                         sx={{
                           color: 'secondary.main',
@@ -779,10 +794,10 @@ const SellOrders = () => {
       </Paper>
 
       {/* Order Modal */}
-      <Dialog 
-        open={openModal} 
-        onClose={() => setOpenModal(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={openModal}
+        onClose={() => setOpenModal(false)}
+        maxWidth="md"
         fullWidth
       >
         <form onSubmit={handleSubmit}>
@@ -891,10 +906,11 @@ const SellOrders = () => {
                       label="Item Code*"
                     >
                       <MenuItem value="">-- Select an item code --</MenuItem>
-                      <MenuItem value="1001">1001</MenuItem>
-                      <MenuItem value="1002">1002</MenuItem>
-                      <MenuItem value="1003">1003</MenuItem>
-                      <MenuItem value="1004">1004</MenuItem>
+                      {itemOptions.map((option) => (
+                        <MenuItem key={option} value={option.split(' - ')[0]}>
+                          {option}
+                        </MenuItem>
+                      ))}
                     </Select>
                   </FormControl>
                 </Grid>
@@ -922,7 +938,7 @@ const SellOrders = () => {
                     onChange={handleFormChange}
                     onBlur={calculateTotal}
                     required
-                    inputProps={{ 
+                    inputProps={{
                       min: 0.01,
                       step: 0.01
                     }}
@@ -975,9 +991,9 @@ const SellOrders = () => {
         maxWidth="md"
         fullWidth
       >
-        <DialogTitle sx={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+        <DialogTitle sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           pb: 2
@@ -1052,8 +1068,8 @@ const SellOrders = () => {
                         label={selectedOrderForView.status || 'N/A'}
                         color={
                           selectedOrderForView.status === 'COMPLETED' ? 'success' :
-                          selectedOrderForView.status === 'PENDING' ? 'warning' :
-                          selectedOrderForView.status === 'CANCELLED' ? 'error' : 'default'
+                            selectedOrderForView.status === 'PENDING' ? 'warning' :
+                              selectedOrderForView.status === 'CANCELLED' ? 'error' : 'default'
                         }
                         size="small"
                       />
@@ -1116,4 +1132,4 @@ const SellOrders = () => {
   );
 };
 
-export default SellOrders; 
+export default SellOrders;

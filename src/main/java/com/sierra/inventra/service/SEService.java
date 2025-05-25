@@ -43,15 +43,6 @@ public class SEService {
     @Autowired
     private StockRepo stocksRepository;
 
-    // Method to get all available item options for dropdown
-    public List<String> getItemOptions() {
-        return Arrays.asList(
-                "1001",
-                "1002",
-                "1003",
-                "1004");
-    }
-
     public PurchaseOrderDto addPurchaseOrder(PurchaseOrderDto purchaseOrderDto) {
         // Validate input
         if (purchaseOrderDto.getSupplier() == null) {
@@ -255,10 +246,9 @@ public class SEService {
 
         // 4. Update the linked Stock item
         Stocks item = stocksRepository.findById(
-                purchaseOrderDto.getItemCode().getItemCode()
-        ).orElseThrow(() -> new IllegalArgumentException(
-                "Item not found with code: " + purchaseOrderDto.getItemCode().getItemCode()
-        ));
+                purchaseOrderDto.getItemCode().getItemCode()).orElseThrow(
+                        () -> new IllegalArgumentException(
+                                "Item not found with code: " + purchaseOrderDto.getItemCode().getItemCode()));
 
         // 5. Set updated fields
         existingOrder.setSupplier(supplier);
@@ -294,12 +284,9 @@ public class SEService {
 
     // Method to get all available item options for dropdown
     public List<String> getSellItemOptions() {
-        return Arrays.asList(
-                "1002",
-                "1003",
-                "1004",
-                "1005"
-                );
+        return stocksRepository.findAll().stream()
+                .map(stock -> stock.getItemCode() + " - " + stock.getItemName())
+                .collect(Collectors.toList());
     }
 
     public SellOrderDto addSellOrder(SellOrderDto sellOrderDto) {
@@ -326,7 +313,8 @@ public class SEService {
         customer = customerRepo.save(customer);
 
         Stocks item = stocksRepository.findById(sellOrderDto.getItemCode().getItemCode())
-                .orElseThrow(() -> new IllegalArgumentException("Item not found with code: " + sellOrderDto.getItemCode().getItemCode()));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Item not found with code: " + sellOrderDto.getItemCode().getItemCode()));
 
         SellOrders order = modelMapper.map(sellOrderDto, SellOrders.class);
         order.setCustomer(customer);
@@ -346,7 +334,6 @@ public class SEService {
         return dto;
     }
 
-
     public List<SellOrderDto> getAllSellOrders() {
         return sellOrderRepo.findAll().stream()
                 .map(order -> {
@@ -356,7 +343,6 @@ public class SEService {
                 })
                 .collect(Collectors.toList());
     }
-
 
     public List<SellOrderDto> getFilteredSellOrders(String status, LocalDate startDate, LocalDate endDate) {
         Specification<SellOrders> spec = Specification.where(null);
@@ -389,7 +375,6 @@ public class SEService {
             throw new IllegalStateException("Only PENDING sell orders can be updated");
         }
 
-
         Customer customer = customerRepo.findById(sellOrderDto.getCustomer().getCusVat())
                 .orElse(new Customer());
 
@@ -421,11 +406,11 @@ public class SEService {
 
         SellOrders savedOrder = sellOrderRepo.save(existingOrder);
         SellOrderDto resultDto = modelMapper.map(savedOrder, SellOrderDto.class);
-        resultDto.setItemDisplay(savedOrder.getItemCode().getItemCode() + " - " + savedOrder.getItemCode().getItemName());
+        resultDto.setItemDisplay(
+                savedOrder.getItemCode().getItemCode() + " - " + savedOrder.getItemCode().getItemName());
 
         return resultDto;
     }
-
 
     @Transactional
     public boolean deletePendingSellOrder(Integer soNumber) {
@@ -501,7 +486,6 @@ public class SEService {
 
         return out.toByteArray();
     }
-
 
     @Service
     public class EmailService {

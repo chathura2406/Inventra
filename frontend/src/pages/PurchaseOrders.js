@@ -87,16 +87,31 @@ const PurchaseOrders = () => {
 
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedOrderForView, setSelectedOrderForView] = useState(null);
+  const [itemOptions, setItemOptions] = useState([]);
 
   useEffect(() => {
     fetchOrders();
+  }, []);
+
+  useEffect(() => {
+    // Fetch item options for dropdown
+    const fetchItemOptions = async () => {
+      try {
+        const response = await axios.get(`${API_URL}/sell-items/options`);
+        setItemOptions(response.data || []);
+      } catch (err) {
+        console.error('Failed to fetch item options:', err);
+        setItemOptions([]);
+      }
+    };
+    fetchItemOptions();
   }, []);
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await axios.get(`${API_URL}/SalesExecutive/orders`, {
         headers: {
           'Content-Type': 'application/json',
@@ -115,7 +130,7 @@ const PurchaseOrders = () => {
       console.error('Error fetching orders:', err);
       let errorMessage = 'Failed to fetch orders';
       let errorDetails = '';
-      
+
       if (err.code === 'ECONNABORTED') {
         errorMessage = 'Request timed out';
         errorDetails = 'The server took too long to respond. Please try again.';
@@ -132,7 +147,7 @@ const PurchaseOrders = () => {
         errorMessage = err.message || 'An unexpected error occurred';
         errorDetails = 'Please try again or contact support if the problem persists.';
       }
-      
+
       setError({ message: errorMessage, details: errorDetails });
       setOrders([]);
       setFilteredOrders([]);
@@ -148,29 +163,29 @@ const PurchaseOrders = () => {
 
   const applyFilters = () => {
     let filtered = [...orders];
-    
+
     if (filters.search) {
       const searchTerm = filters.search.toLowerCase();
-      filtered = filtered.filter(order => 
+      filtered = filtered.filter(order =>
         order.supplier?.supName?.toLowerCase().includes(searchTerm) ||
         order.itemName?.toLowerCase().includes(searchTerm)
       );
     }
 
     if (filters.status) {
-      filtered = filtered.filter(order => 
+      filtered = filtered.filter(order =>
         order.status?.toLowerCase() === filters.status.toLowerCase()
       );
     }
 
     if (filters.dateFrom) {
-      filtered = filtered.filter(order => 
+      filtered = filtered.filter(order =>
         new Date(order.orderDate) >= new Date(filters.dateFrom)
       );
     }
 
     if (filters.dateTo) {
-      filtered = filtered.filter(order => 
+      filtered = filtered.filter(order =>
         new Date(order.orderDate) <= new Date(filters.dateTo)
       );
     }
@@ -238,9 +253,9 @@ const PurchaseOrders = () => {
       }
 
       // Validate numeric fields
-      if (isNaN(parseInt(formData.supplier.supVAT)) || 
-          isNaN(parseInt(formData.quantity)) || 
-          isNaN(parseInt(formData.rate))) {
+      if (isNaN(parseInt(formData.supplier.supVAT)) ||
+        isNaN(parseInt(formData.quantity)) ||
+        isNaN(parseInt(formData.rate))) {
         setError({
           message: 'Validation Error',
           details: 'Please enter valid numbers for VAT, quantity, and rate',
@@ -408,7 +423,7 @@ const PurchaseOrders = () => {
   const handleSendEmail = async (poNumber) => {
     try {
       const response = await axios.post(`${API_URL}/api/purchase-orders/${poNumber}/send-email`);
-      
+
       if (response.data.success) {
         setError(null);
         // Show success message
@@ -445,14 +460,14 @@ const PurchaseOrders = () => {
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       {error && (
-        <Alert 
-          severity={error.severity || "error"} 
+        <Alert
+          severity={error.severity || "error"}
           sx={{ mb: 2 }}
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button 
-                color="inherit" 
-                size="small" 
+              <Button
+                color="inherit"
+                size="small"
                 onClick={fetchOrders}
               >
                 Retry
@@ -544,10 +559,10 @@ const PurchaseOrders = () => {
       </Paper>
 
       <Paper sx={{ p: 3 }}>
-        <Box 
-          display="flex" 
-          justifyContent="space-between" 
-          alignItems="center" 
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          alignItems="center"
           mb={3}
         >
           <Typography variant="h6">
@@ -586,49 +601,49 @@ const PurchaseOrders = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Order ID</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Supplier</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Item</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Quantity</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Amount</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Date</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
                   borderBottom: '2px solid rgba(160, 168, 192, 0.2)',
                 }}>Status</TableCell>
-                <TableCell sx={{ 
+                <TableCell sx={{
                   fontWeight: 600,
                   color: '#a0a8c0',
                   fontSize: '1.1rem',
@@ -638,7 +653,7 @@ const PurchaseOrders = () => {
             </TableHead>
             <TableBody>
               {currentOrders.map((order) => (
-                <TableRow 
+                <TableRow
                   key={order.poNumber}
                   sx={{
                     transition: 'all 0.3s ease',
@@ -685,8 +700,8 @@ const PurchaseOrders = () => {
                       label={order.status}
                       color={
                         order.status === 'COMPLETED' ? 'success' :
-                        order.status === 'PENDING' ? 'warning' :
-                        order.status === 'CANCELLED' ? 'error' : 'default'
+                          order.status === 'PENDING' ? 'warning' :
+                            order.status === 'CANCELLED' ? 'error' : 'default'
                       }
                       sx={{
                         fontWeight: 600,
@@ -700,7 +715,7 @@ const PurchaseOrders = () => {
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleView(order)}
                         sx={{
                           color: 'primary.main',
@@ -713,7 +728,7 @@ const PurchaseOrders = () => {
                       >
                         <ViewIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleEdit(order)}
                         sx={{
                           color: 'success.main',
@@ -726,7 +741,7 @@ const PurchaseOrders = () => {
                       >
                         <EditIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => {
                           setSelectedOrder(order);
                           setOpenDeleteModal(true);
@@ -742,7 +757,7 @@ const PurchaseOrders = () => {
                       >
                         <DeleteIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleDownload(order.poNumber)}
                         sx={{
                           color: 'secondary.main',
@@ -755,7 +770,7 @@ const PurchaseOrders = () => {
                       >
                         <DownloadIcon />
                       </IconButton>
-                      <IconButton 
+                      <IconButton
                         onClick={() => handleSendEmail(order.poNumber)}
                         sx={{
                           color: 'info.main',
@@ -789,10 +804,10 @@ const PurchaseOrders = () => {
       </Paper>
 
       {/* Order Modal */}
-      <Dialog 
-        open={openModal} 
-        onClose={() => setOpenModal(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={openModal}
+        onClose={() => setOpenModal(false)}
+        maxWidth="md"
         fullWidth
       >
         <form onSubmit={handleSubmit}>
@@ -901,10 +916,11 @@ const PurchaseOrders = () => {
                       label="Item Code*"
                     >
                       <MenuItem value="">-- Select an item code --</MenuItem>
-                      <MenuItem value="1001">1001</MenuItem>
-                      <MenuItem value="1002">1002</MenuItem>
-                      <MenuItem value="1003">1003</MenuItem>
-                      <MenuItem value="1004">1004</MenuItem>
+                      {itemOptions.map((option) => (
+                        <MenuItem key={option} value={option.split(' - ')[0]}>
+                          {option}
+                        </MenuItem>
+                      ))}
                     </Select>
                   </FormControl>
                 </Grid>
@@ -932,7 +948,7 @@ const PurchaseOrders = () => {
                     onChange={handleFormChange}
                     onBlur={calculateTotal}
                     required
-                    inputProps={{ 
+                    inputProps={{
                       min: 0.01,
                       step: 0.01
                     }}
@@ -985,9 +1001,9 @@ const PurchaseOrders = () => {
         maxWidth="md"
         fullWidth
       >
-        <DialogTitle sx={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+        <DialogTitle sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           pb: 2
@@ -1062,8 +1078,8 @@ const PurchaseOrders = () => {
                         label={selectedOrderForView.status || 'N/A'}
                         color={
                           selectedOrderForView.status === 'COMPLETED' ? 'success' :
-                          selectedOrderForView.status === 'PENDING' ? 'warning' :
-                          selectedOrderForView.status === 'CANCELLED' ? 'error' : 'default'
+                            selectedOrderForView.status === 'PENDING' ? 'warning' :
+                              selectedOrderForView.status === 'CANCELLED' ? 'error' : 'default'
                         }
                         size="small"
                       />

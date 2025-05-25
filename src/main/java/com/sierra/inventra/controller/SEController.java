@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-
 @RestController
 @CrossOrigin
 @RequestMapping(value = "api/v1")
@@ -35,6 +34,7 @@ public class SEController {
         List<PurchaseOrderDto> orders = seService.getAllOrders();
         return ResponseEntity.ok(orders);
     }
+
     @GetMapping("/SalesExecutive/orders/filter")
     public ResponseEntity<List<PurchaseOrderDto>> getFilteredOrders(
             @RequestParam(required = false) String status,
@@ -43,6 +43,7 @@ public class SEController {
         List<PurchaseOrderDto> orders = seService.getFilteredOrders(status, startDate, endDate);
         return ResponseEntity.ok(orders);
     }
+
     // Get single order
     @GetMapping("/SalesExecutive/orders/{poNumber}")
     public ResponseEntity<PurchaseOrderDto> getOrderById(@PathVariable Integer poNumber) {
@@ -61,7 +62,6 @@ public class SEController {
         return new ResponseEntity<>(createdOrder, HttpStatus.CREATED);
     }
 
-
     @PutMapping("/UpdatePurchaseOrder/{poNumber}")
     public ResponseEntity<PurchaseOrderDto> updatePurchaseOrderByPoNumber(
             @PathVariable int poNumber,
@@ -76,13 +76,11 @@ public class SEController {
         // Now safe to compare
         if (poNumber != dtoPoNumber) {
             throw new IllegalArgumentException(
-                    String.format("PO Number mismatch. Path: %d, Body: %d", poNumber, dtoPoNumber)
-            );
+                    String.format("PO Number mismatch. Path: %d, Body: %d", poNumber, dtoPoNumber));
         }
 
         return ResponseEntity.ok(
-                seService.updatePurchaseOrderByPoNumber(poNumber, purchaseOrderDto)
-        );
+                seService.updatePurchaseOrderByPoNumber(poNumber, purchaseOrderDto));
     }
 
     // Download PDF
@@ -90,7 +88,7 @@ public class SEController {
     public ResponseEntity<byte[]> downloadPdf(@PathVariable Integer poNumber) {
         byte[] pdfData = seService.generatePdf(poNumber);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=order_"+poNumber+".pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=order_" + poNumber + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdfData);
     }
@@ -105,7 +103,6 @@ public class SEController {
             return ResponseEntity.status(404).body("Order not found or not in pending status.");
         }
     }
-
 
     // Get all sell orders
     @GetMapping("/sell-orders")
@@ -130,7 +127,6 @@ public class SEController {
         SellOrderDto sellOrder = seService.getSellOrderBySoNumber(soNumber);
         return ResponseEntity.ok(sellOrder);
     }
-
 
     // Create new sell order
     @PostMapping("/SubmitSellOrder")
@@ -157,13 +153,12 @@ public class SEController {
         return ResponseEntity.ok(updatedOrder);
     }
 
-
     // Download sell order PDF
     @GetMapping("/download-sell/{soNumber}")
     public ResponseEntity<byte[]> downloadSellPdf(@PathVariable Integer soNumber) {
         byte[] pdfData = seService.generateSellPdf(soNumber);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=sell_order_"+soNumber+".pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=sell_order_" + soNumber + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdfData);
     }
@@ -213,23 +208,20 @@ public class SEController {
                 return ResponseEntity.ok(Map.of(
                         "success", true,
                         "message", "Email sent successfully",
-                        "poNumber", poNumber
-                ));
+                        "poNumber", poNumber));
 
             } catch (ResponseStatusException ex) {
                 return ResponseEntity.status(ex.getStatusCode())
                         .body(Map.of(
                                 "success", false,
                                 "message", ex.getReason(),
-                                "poNumber", poNumber
-                        ));
+                                "poNumber", poNumber));
             } catch (Exception ex) {
                 return ResponseEntity.internalServerError()
                         .body(Map.of(
                                 "success", false,
                                 "message", "Failed to send email: " + ex.getMessage(),
-                                "poNumber", poNumber
-                        ));
+                                "poNumber", poNumber));
             }
         }
 
@@ -241,8 +233,14 @@ public class SEController {
                     order.getSupplier().getSupName(),
                     order.getItemCode().getItemName(),
                     order.getQuantity(),
-                    order.getTotalAmount()
-            );
+                    order.getTotalAmount());
         }
+    }
+
+    // New endpoint to get sell item options
+    @GetMapping("/sell-items/options")
+    public ResponseEntity<List<String>> getSellItemOptions() {
+        List<String> options = seService.getSellItemOptions();
+        return ResponseEntity.ok(options);
     }
 }
