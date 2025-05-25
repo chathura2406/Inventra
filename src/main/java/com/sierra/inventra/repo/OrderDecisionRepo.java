@@ -7,6 +7,6 @@ import java.util.Optional;
 
 @Repository
 public interface OrderDecisionRepo extends JpaRepository<OrderDecision, Integer> {
-    Optional<OrderDecision> findByPoNumber(int poNumber);
-    Optional<OrderDecision> findBySoNumber(int soNumber);
+    Optional<OrderDecision> findByPurchaseOrder_PoNumber(int poNumber);
+    Optional<OrderDecision> findBySellOrder_SoNumber(int soNumber);
 }

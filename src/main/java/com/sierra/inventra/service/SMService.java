@@ -1,6 +1,5 @@
 package com.sierra.inventra.service;
 
-
 import com.sierra.inventra.dto.PurchaseOrdersDto;
 import com.sierra.inventra.dto.SellOrdersDto;
 import com.sierra.inventra.dto.RejectedOrdersDto;
@@ -24,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -53,43 +53,103 @@ public class SMService {
 
         List<Object> allPendingOrders = new ArrayList<>();
 
-        // Map purchase orders
-        List<PurchaseOrdersDto> purchaseDtos = modelMapper.map(pendingPurchaseOrders,
-                new TypeToken<List<PurchaseOrdersDto>>() {}.getType());
+        // Map purchase orders to DTOs with nested objects
+        List<PurchaseOrdersDto> purchaseDtos = pendingPurchaseOrders.stream().map(order -> {
+            PurchaseOrdersDto dto = new PurchaseOrdersDto();
+            dto.setPoNumber(order.getPoNumber());
+            dto.setStatus(order.getStatus());
+            dto.setQuantity(order.getQuantity());
+            dto.setRate(order.getRate());
+            dto.setTotalAmount(order.getTotalAmount());
+            dto.setDate(order.getDate());
+            
+            // Map supplier fields
+            if (order.getSupplier() != null) {
+                dto.setSupVat(order.getSupplier().getSupVat());
+                dto.setSupName(order.getSupplier().getSupName());
+                dto.setSupAddress(order.getSupplier().getSupAddress());
+                dto.setSupEmail(order.getSupplier().getSupEmail());
+                dto.setSupAccountNumber(order.getSupplier().getSupAccountNumber());
+                dto.setSupAccountBranch(order.getSupplier().getSupAccountBranch());
+            }
+            
+            // Map stock fields
+            if (order.getItemCode() != null) {
+                dto.setItemCode(order.getItemCode().getItemCode());
+                dto.setItemName(order.getItemCode().getItemName());
+                dto.setMaxStock(order.getItemCode().getMaxStock());
+                dto.setInStock(order.getItemCode().getInStock());
+            }
+            
+            return dto;
+        }).collect(Collectors.toList());
         allPendingOrders.addAll(purchaseDtos);
 
-        // Map sell orders
-        List<SellOrdersDto> sellDtos = modelMapper.map(pendingSellOrders,
-                new TypeToken<List<SellOrdersDto>>() {}.getType());
+        // Map sell orders to DTOs with nested objects
+        List<SellOrdersDto> sellDtos = pendingSellOrders.stream().map(order -> {
+            SellOrdersDto dto = new SellOrdersDto();
+            dto.setSoNumber(order.getSoNumber());
+            dto.setStatus(order.getStatus());
+            dto.setQuantity(order.getQuantity());
+            dto.setRate(order.getRate());
+            dto.setTotalAmount(order.getTotalAmount());
+            dto.setDate(order.getDate());
+            
+            // Map customer fields
+            if (order.getCustomer() != null) {
+                dto.setCusVat(order.getCustomer().getCusVat());
+                dto.setCusName(order.getCustomer().getCusName());
+                dto.setCusAddress(order.getCustomer().getCusAddress());
+                dto.setCusEmail(order.getCustomer().getCusEmail());
+                dto.setCusAccountNumber(order.getCustomer().getCusAccountNumber());
+                dto.setCusAccountBranch(order.getCustomer().getCusAccountBranch());
+            }
+            
+            // Map stock fields
+            if (order.getItemCode() != null) {
+                dto.setItemCode(order.getItemCode().getItemCode());
+                dto.setItemName(order.getItemCode().getItemName());
+                dto.setMaxStock(order.getItemCode().getMaxStock());
+                dto.setInStock(order.getItemCode().getInStock());
+            }
+            
+            return dto;
+        }).collect(Collectors.toList());
         allPendingOrders.addAll(sellDtos);
 
         return allPendingOrders;
     }
 
-
-
     public List<Object> getRejectedOrders() {
         List<RejectedOrders> rejectedOrders = RejectRepo.findAll();
-
         List<Object> allRejectedOrders = new ArrayList<>();
 
-        // Map rejected orders to DTOs
-        List<RejectedOrdersDto> rejectedDtos = modelMapper.map(rejectedOrders,
-                new TypeToken<List<RejectedOrdersDto>>() {}.getType());
+        List<RejectedOrdersDto> rejectedDtos = rejectedOrders.stream().map(order -> {
+            RejectedOrdersDto dto = new RejectedOrdersDto();
+            dto.setRejectId(order.getRejectid());
+            dto.setType(RejectedOrdersDto.Type.valueOf(order.getType().name()));
+            dto.setRejectedBy(order.getRejectedby());
+            dto.setReason(order.getReason());
+            
+            // Set order number based on type
+            if (order.getType() == RejectedOrders.Type.PURCHASE && order.getPurchaseOrder() != null) {
+                dto.setPoNumber(order.getPurchaseOrder().getPoNumber());
+            } else if (order.getType() == RejectedOrders.Type.SELL && order.getSellOrder() != null) {
+                dto.setSoNumber(order.getSellOrder().getSoNumber());
+            }
+            
+            return dto;
+        }).collect(Collectors.toList());
+        
         allRejectedOrders.addAll(rejectedDtos);
-
         return allRejectedOrders;
     }
 
-
-
-
     public String checkOrder(int orderNumber) {
-        // First check if it's a purchase order
         Optional<PurchaseOrders> optionalPurchaseOrder = purchaseOrdersRepo.findById(orderNumber);
         if (optionalPurchaseOrder.isPresent()) {
             PurchaseOrders order = optionalPurchaseOrder.get();
-            Stocks stock = stockRepo.findById(order.getItemCode()).orElse(null);
+            Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).orElse(null);
 
             if (stock != null) {
                 int availableSpace = stock.getMaxStock() - stock.getInStock();
@@ -102,11 +162,10 @@ public class SMService {
             }
         }
 
-        // If not a purchase order, check if it's a sell order
         Optional<SellOrders> optionalSellOrder = sellOrdersRepo.findById(orderNumber);
         if (optionalSellOrder.isPresent()) {
             SellOrders order = optionalSellOrder.get();
-            Stocks stock = stockRepo.findById(order.getItemCode()).orElse(null);
+            Stocks stock = stockRepo.findById(order.getItemCode().getItemCode()).orElse(null);
 
             if (stock != null && stock.getInStock() >= order.getQuantity()) {
                 return "Stock levels are sufficient for Sell Order " + orderNumber;
@@ -120,7 +179,6 @@ public class SMService {
     }
 
     public String validateOrder(int orderNumber) {
-        // First check if it's a purchase order
         Optional<PurchaseOrders> optionalPurchaseOrder = purchaseOrdersRepo.findById(orderNumber);
         if (optionalPurchaseOrder.isPresent()) {
             PurchaseOrders order = optionalPurchaseOrder.get();
@@ -129,7 +187,6 @@ public class SMService {
             return "Purchase Order " + orderNumber + " has been validated.";
         }
     
-        // If not a purchase order, check if it's a sell order
         Optional<SellOrders> optionalSellOrder = sellOrdersRepo.findById(orderNumber);
         if (optionalSellOrder.isPresent()) {
             SellOrders order = optionalSellOrder.get();
@@ -142,11 +199,10 @@ public class SMService {
     }
 
     public String createOrderDecision(int orderNumber, String decision) {
-        // First check if it's a purchase order
         Optional<PurchaseOrders> optionalPurchaseOrder = purchaseOrdersRepo.findById(orderNumber);
         if (optionalPurchaseOrder.isPresent()) {
             OrderDecision orderDecision = new OrderDecision();
-            orderDecision.setPoNumber(orderNumber);
+            orderDecision.setPurchaseOrder(optionalPurchaseOrder.get());
             orderDecision.setDecision(decision);
             orderDecision.setType(OrderDecision.Type.PURCHASE);
             orderDecision.setDate(new Date());
@@ -154,11 +210,10 @@ public class SMService {
             return "Purchase Order Decision: " + decision;
         }
     
-        // If not a purchase order, check if it's a sell order
         Optional<SellOrders> optionalSellOrder = sellOrdersRepo.findById(orderNumber);
         if (optionalSellOrder.isPresent()) {
             OrderDecision orderDecision = new OrderDecision();
-            orderDecision.setSoNumber(orderNumber);
+            orderDecision.setSellOrder(optionalSellOrder.get());
             orderDecision.setDecision(decision);
             orderDecision.setType(OrderDecision.Type.SELL);
             orderDecision.setDate(new Date());
@@ -168,6 +223,4 @@ public class SMService {
     
         return "Order not found!";
     }
-
-
 }

@@ -5,34 +5,35 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.util.Date;
+
 @Entity
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-
 public class SellOrders {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-incrementing strategy
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "so_number")
     private int soNumber;
 
+    @OneToOne
+    @JoinColumn(name = "cusVat", referencedColumnName = "cusVat")
+    private Customer customer;
 
-    private int cusId;
-
-    @Column(name = "item_code")
-    private int itemCode;
+    @OneToOne
+    @JoinColumn(name = "item_code", referencedColumnName = "item_code")
+    private Stocks itemCode;
 
     private int quantity;
     private int rate;
     private int totalAmount;
     private Date date;
-
     private String status;
+
     @PrePersist
     public void prePersist() {
         if (status == null) {
-            status = "PENDING";  // Default status when order is created
+            status = "PENDING";
         }
     }
-
 }

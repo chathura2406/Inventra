@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import './PendingOrders.css';
 
@@ -11,10 +11,14 @@ const PendingOrders = () => {
     const [currentOrderNumber, setCurrentOrderNumber] = useState(null);
     const [decisionInput, setDecisionInput] = useState('');
 
-    const loadPendingOrders = async () => {
+    const apiUrl = 'http://localhost:8080/api/v1';
+
+    const loadPendingOrders = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axios.get('http://localhost:8080/api/v1/orders/pending');
+            console.log('Fetching pending orders...');
+            const response = await axios.get(`${apiUrl}/orders/pending`);
+            console.log('Received response:', response.data);
             setPendingOrders(response.data);
             setError(null);
             // Check each order automatically
@@ -22,16 +26,21 @@ const PendingOrders = () => {
                 checkOrder(order.poNumber || order.soNumber);
             });
         } catch (err) {
-            setError('Failed to load pending orders. Please try again later.');
             console.error('Error loading pending orders:', err);
+            console.error('Error details:', {
+                message: err.message,
+                response: err.response?.data,
+                status: err.response?.status
+            });
+            setError(`Failed to load pending orders: ${err.message}`);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     const checkOrder = async (orderNumber) => {
         try {
-            const response = await axios.put(`http://localhost:8080/api/v1/${orderNumber}/checkOrder`);
+            const response = await axios.put(`${apiUrl}/${orderNumber}/checkOrder`);
             setCheckResults(prev => ({
                 ...prev,
                 [orderNumber]: response.data
@@ -58,12 +67,12 @@ const PendingOrders = () => {
 
         try {
             // First create the order decision
-            await axios.put(`http://localhost:8080/api/v1/${currentOrderNumber}/orderDecision`, null, {
+            await axios.put(`${apiUrl}/${currentOrderNumber}/orderDecision`, null, {
                 params: { decision: decisionInput }
             });
 
             // Then validate the order
-            await axios.put(`http://localhost:8080/api/v1/${currentOrderNumber}/validateOrder`);
+            await axios.put(`${apiUrl}/${currentOrderNumber}/validateOrder`);
 
             // Close modal and refresh orders
             setShowModal(false);
@@ -84,7 +93,7 @@ const PendingOrders = () => {
 
     useEffect(() => {
         loadPendingOrders();
-    }, []);
+    }, [loadPendingOrders]);
 
     if (loading) {
         return <div className="loading">Loading pending orders...</div>;

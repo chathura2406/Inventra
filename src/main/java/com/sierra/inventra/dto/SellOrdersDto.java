@@ -12,11 +12,23 @@ import java.util.Date;
 
 public class SellOrdersDto {
     private int soNumber;
-    private int cusId;
-    private int itemCode;
+    private String status;
     private int quantity;
     private int rate;
     private int totalAmount;
     private Date date;
-    private String decision;
+    
+    // Customer fields
+    private int cusVat;
+    private String cusName;
+    private String cusAddress;
+    private String cusEmail;
+    private String cusAccountNumber;
+    private String cusAccountBranch;
+    
+    // Stock fields
+    private int itemCode;
+    private String itemName;
+    private int maxStock;
+    private int inStock;
 }

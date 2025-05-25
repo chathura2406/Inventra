@@ -8,8 +8,7 @@ import com.sierra.inventra.model.PurchaseOrders;
 import com.sierra.inventra.model.RejectedOrders;
 import com.sierra.inventra.model.SellOrders;
 import com.sierra.inventra.repo.*;
-import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeToken;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,17 +17,14 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
 public class COOService {
 
-
     @Autowired
     private RejectedRepo rejectRepo;
-
-    @Autowired
-    private ModelMapper modelMapper;
 
     @Autowired
     private PurchaseOrdersRepo purchaseOrdersRepo;
@@ -49,14 +45,68 @@ public class COOService {
 
         List<Object> allValidatedOrders = new ArrayList<>();
 
-        // Map purchase orders to DTOs
-        List<PurchaseOrdersDto> purchaseDtos = modelMapper.map(validatedPurchaseOrders,
-                new TypeToken<List<PurchaseOrdersDto>>() {}.getType());
+        // Map purchase orders to DTOs with nested objects
+        List<PurchaseOrdersDto> purchaseDtos = validatedPurchaseOrders.stream().map(order -> {
+            PurchaseOrdersDto dto = new PurchaseOrdersDto();
+            dto.setPoNumber(order.getPoNumber());
+            dto.setStatus(order.getStatus());
+            dto.setQuantity(order.getQuantity());
+            dto.setRate(order.getRate());
+            dto.setTotalAmount(order.getTotalAmount());
+            dto.setDate(order.getDate());
+            
+            // Map supplier fields
+            if (order.getSupplier() != null) {
+                dto.setSupVat(order.getSupplier().getSupVat());
+                dto.setSupName(order.getSupplier().getSupName());
+                dto.setSupAddress(order.getSupplier().getSupAddress());
+                dto.setSupEmail(order.getSupplier().getSupEmail());
+                dto.setSupAccountNumber(order.getSupplier().getSupAccountNumber());
+                dto.setSupAccountBranch(order.getSupplier().getSupAccountBranch());
+            }
+            
+            // Map stock fields
+            if (order.getItemCode() != null) {
+                dto.setItemCode(order.getItemCode().getItemCode());
+                dto.setItemName(order.getItemCode().getItemName());
+                dto.setMaxStock(order.getItemCode().getMaxStock());
+                dto.setInStock(order.getItemCode().getInStock());
+            }
+            
+            return dto;
+        }).collect(Collectors.toList());
         allValidatedOrders.addAll(purchaseDtos);
 
-        // Map sell orders to DTOs
-        List<SellOrdersDto> sellDtos = modelMapper.map(validatedSellOrders,
-                new TypeToken<List<SellOrdersDto>>() {}.getType());
+        // Map sell orders to DTOs with nested objects
+        List<SellOrdersDto> sellDtos = validatedSellOrders.stream().map(order -> {
+            SellOrdersDto dto = new SellOrdersDto();
+            dto.setSoNumber(order.getSoNumber());
+            dto.setStatus(order.getStatus());
+            dto.setQuantity(order.getQuantity());
+            dto.setRate(order.getRate());
+            dto.setTotalAmount(order.getTotalAmount());
+            dto.setDate(order.getDate());
+            
+            // Map customer fields
+            if (order.getCustomer() != null) {
+                dto.setCusVat(order.getCustomer().getCusVat());
+                dto.setCusName(order.getCustomer().getCusName());
+                dto.setCusAddress(order.getCustomer().getCusAddress());
+                dto.setCusEmail(order.getCustomer().getCusEmail());
+                dto.setCusAccountNumber(order.getCustomer().getCusAccountNumber());
+                dto.setCusAccountBranch(order.getCustomer().getCusAccountBranch());
+            }
+            
+            // Map stock fields
+            if (order.getItemCode() != null) {
+                dto.setItemCode(order.getItemCode().getItemCode());
+                dto.setItemName(order.getItemCode().getItemName());
+                dto.setMaxStock(order.getItemCode().getMaxStock());
+                dto.setInStock(order.getItemCode().getInStock());
+            }
+            
+            return dto;
+        }).collect(Collectors.toList());
         allValidatedOrders.addAll(sellDtos);
 
         return allValidatedOrders;
@@ -73,7 +123,7 @@ public class COOService {
 
             // Save to confirmed orders table
             ConfirmedOrders confirmed = new ConfirmedOrders();
-            confirmed.setPoNumber(order.getPoNumber());
+            confirmed.setPurchaseOrder(order);
             confirmed.setDate(new Date());
             confirmed.setType(ConfirmedOrders.Type.PURCHASE);
             confirmedOrdersRepo.save(confirmed);
@@ -90,7 +140,7 @@ public class COOService {
 
             // Save to confirmed orders table
             ConfirmedOrders confirmed = new ConfirmedOrders();
-            confirmed.setSoNumber(order.getSoNumber());
+            confirmed.setSellorder(order);
             confirmed.setDate(new Date());
             confirmed.setType(ConfirmedOrders.Type.SELL);
             confirmedOrdersRepo.save(confirmed);
@@ -111,7 +161,7 @@ public class COOService {
 
             // Save to rejected orders table
             RejectedOrders rejected = new RejectedOrders();
-            rejected.setPoNumber(order.getPoNumber());
+            rejected.setPurchaseOrder(order);
             rejected.setRejectedby("COO");
             rejected.setReason("Rejected by COO");
             rejected.setType(RejectedOrders.Type.PURCHASE);
@@ -129,7 +179,7 @@ public class COOService {
 
             // Save to rejected orders table
             RejectedOrders rejected = new RejectedOrders();
-            rejected.setSoNumber(order.getSoNumber());
+            rejected.setSellOrder(order);
             rejected.setRejectedby("COO");
             rejected.setReason("Rejected by COO");
             rejected.setType(RejectedOrders.Type.SELL);
@@ -143,13 +193,13 @@ public class COOService {
 
     public String getOrderDecision(int orderNumber) {
         // First check if it's a purchase order
-        Optional<OrderDecision> purchaseDecision = orderDecisionRepo.findByPoNumber(orderNumber);
+        Optional<OrderDecision> purchaseDecision = orderDecisionRepo.findByPurchaseOrder_PoNumber(orderNumber);
         if (purchaseDecision.isPresent()) {
             return purchaseDecision.get().getDecision();
         }
 
         // If not a purchase order, check if it's a sell order
-        Optional<OrderDecision> sellDecision = orderDecisionRepo.findBySoNumber(orderNumber);
+        Optional<OrderDecision> sellDecision = orderDecisionRepo.findBySellOrder_SoNumber(orderNumber);
         if (sellDecision.isPresent()) {
             return sellDecision.get().getDecision();
         }

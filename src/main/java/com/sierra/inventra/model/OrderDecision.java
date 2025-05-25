@@ -5,19 +5,27 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.util.Date;
+
 @Entity
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
 public class OrderDecision {
-
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // Auto-incrementing primary key
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int decisionId;
 
-    private int poNumber;
-    private int soNumber;
+    @OneToOne
+    @JoinColumn(name = "po_number", referencedColumnName = "po_number")
+    private PurchaseOrders purchaseOrder;
+
+    @OneToOne
+    @JoinColumn(name = "so_number", referencedColumnName = "so_number")
+    private SellOrders sellOrder;
+
+    @Enumerated(EnumType.STRING)
     private Type type;
+
     private String decision;
     private Date date;
 

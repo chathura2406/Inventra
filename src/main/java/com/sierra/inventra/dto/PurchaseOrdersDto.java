@@ -11,12 +11,25 @@ import java.util.Date;
 
 public class PurchaseOrdersDto {
 
+    //Purchase Order table
     private int poNumber;
-    private int supId;
-    private int itemCode;
+    private String status;
     private int quantity;
     private int rate;
     private int totalAmount;
     private Date date;
-    private String decision;
+
+    //supplier table
+    private int supVat;
+    private String supName;
+    private String supAddress;
+    private String supEmail;
+    private String supAccountNumber;
+    private String supAccountBranch;
+
+    //item table
+    private int itemCode;
+    private String itemName;
+    private int maxStock;
+    private int inStock;
 }

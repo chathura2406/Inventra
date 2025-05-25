@@ -10,12 +10,21 @@ import java.util.Date;
 @AllArgsConstructor
 
 public class ConfirmedOrdersDto {
-    private int confirmedid;
+
+    //ConfirmOrder Table
+    private int confirmedId;
     private int poNumber;
     private int soNumber;
     private Date date;
     private int discount;
     private Type type;
+
+    //PurchaseOrders table
+    private String supName;
+    private String itemName;
+    private int quantity;
+    private int rate;
+    private int totalAmount;
 
     public enum Type {
         PURCHASE,
