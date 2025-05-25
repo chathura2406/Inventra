@@ -1,10 +1,11 @@
 package com.sierra.inventra.model;
 
-
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
 
 @Entity
 @NoArgsConstructor
@@ -13,16 +14,29 @@ import lombok.NoArgsConstructor;
 
 public class RejectOrders {
 
-    @Id
-    private int poNumber; // same ID
+    public enum orderType {
+        P, S
+    }
 
-    private String supName;
-    private String itemName;
-    private int quantity;
-    private int rate;
-    private int totalAmount;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-incrementing strategy
+    private int rejectId;
+
+    @OneToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "poNumber", referencedColumnName = "poNumber")
+    private PurchaseOrders purchaseOrder;
+
+    @OneToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "soNumber", referencedColumnName = "soNumber")
+    private SellOrders sellOrder;
 
     private String rejectedBy;
     private String reason;
+
+    @Enumerated(EnumType.STRING)
+    private orderType orderType;
+
+    private LocalDate date;
+
 
 }

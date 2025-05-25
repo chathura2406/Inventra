@@ -1,40 +1,41 @@
 package com.sierra.inventra.controller;
 
-
-import com.sierra.inventra.dto.PurchaseOrderDto;
 import com.sierra.inventra.service.SMService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.view.RedirectView;
 
 import java.util.List;
 
 @RestController
 @CrossOrigin
 @RequestMapping(value = "api/v1")
-
 public class SMController {
 
     @Autowired
     private SMService smService;
 
-    @GetMapping("/SalesManager")
-    public RedirectView serverHomePage() {
-        return new RedirectView("/SMHome.html");
-    }
-
-    @GetMapping("/getPendingOrders")
-    public List<PurchaseOrderDto> getPendingOrders(){
+    @GetMapping("/orders/pending")
+    public List<Object> getPendingOrders() {
         return smService.getPendingOrders();
     }
 
-    @PutMapping("/{poNumber}/accept")
-    public String acceptOrder(@PathVariable int poNumber) {
-        return smService.acceptOrder(poNumber);
+    @GetMapping("/orders/rejected")
+    public List<Object> getRejectedOrders() {
+        return smService.getRejectedOrders();
     }
 
-    @PutMapping("/{poNumber}/reject")
-    public String rejectOrder(@PathVariable int poNumber) {
-        return smService.rejectOrder(poNumber);
+    @PutMapping("/{orderNumber}/checkOrder")
+    public String checkOrder(@PathVariable int orderNumber) {
+        return smService.checkOrder(orderNumber);
+    }
+
+    @PutMapping("/{orderNumber}/validateOrder")
+    public String validateOrder(@PathVariable int orderNumber) {
+        return smService.validateOrder(orderNumber);
+    }
+
+    @PutMapping("/{orderNumber}/orderDecision")
+    public String createOrderDecision(@PathVariable int orderNumber, @RequestParam String decision) {
+        return smService.createOrderDecision(orderNumber, decision);
     }
 }

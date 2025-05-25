@@ -17,18 +17,18 @@ public class PurchaseOrderDto {
 
     // purchase order table
     private int poNumber;
-    private int supVAT;
+    private int supVat;
     private StockDto itemCode;
 
     private int quantity;
-    private int rate;
-    private int totalAmount;
+    private double rate;
+    private double totalAmount;
     private LocalDate date;
     private String status;
 
     // sell order table
     private int soNumber;
-    private int cusVAT;
+    private int cusVat;
 
     // ConfirmOrder table
     private String type;
@@ -49,6 +49,10 @@ public class PurchaseOrderDto {
     private String cusEmail;
     private String cusAccountNumber;
     private String cusAccountBranch;
+
+    //item table
+    private int maxStock;
+    private int inStock;
 
     // Proper error message handling
     @Setter

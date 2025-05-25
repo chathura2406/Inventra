@@ -1,14 +1,15 @@
 package com.sierra.inventra.repo;
 
-
 import com.sierra.inventra.model.User;
+import com.sierra.inventra.model.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-@Repository
-public interface UserRepo extends JpaRepository<User, Integer> {
+import java.util.List;
+import java.util.Optional;
 
-
-    // Spring Data JPA will automatically generate the query
-    User findByUsername(String username);
+public interface UserRepo extends JpaRepository<User, Long> {
+    Optional<User> findByUsername(String username);
+    Boolean existsByUsername(String username);
+    Boolean existsByEmail(String email);
+    List<User> findByRole(Role role);
 }

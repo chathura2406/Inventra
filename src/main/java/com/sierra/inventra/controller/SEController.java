@@ -3,7 +3,7 @@ package com.sierra.inventra.controller;
 import com.sierra.inventra.model.PurchaseOrders; // adjust to your actual package name
 
 import com.sierra.inventra.dto.PurchaseOrderDto;
-import com.sierra.inventra.dto.SellOrderDto;
+import com.sierra.inventra.dto.SellOrdersDto;
 import com.sierra.inventra.model.Supplier;
 import com.sierra.inventra.repo.PurchaseOrderRepo;
 import com.sierra.inventra.service.SEService;
@@ -106,50 +106,50 @@ public class SEController {
 
     // Get all sell orders
     @GetMapping("/sell-orders")
-    public ResponseEntity<List<SellOrderDto>> getAllSellOrders() {
-        List<SellOrderDto> orders = seService.getAllSellOrders();
+    public ResponseEntity<List<SellOrdersDto>> getAllSellOrders() {
+        List<SellOrdersDto> orders = seService.getAllSellOrders();
         return ResponseEntity.ok(orders);
     }
 
     // Get filtered sell orders
     @GetMapping("/sell-orders/filter")
-    public ResponseEntity<List<SellOrderDto>> getFilteredSellOrders(
+    public ResponseEntity<List<SellOrdersDto>> getFilteredSellOrders(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
-        List<SellOrderDto> orders = seService.getFilteredSellOrders(status, startDate, endDate);
+        List<SellOrdersDto> orders = seService.getFilteredSellOrders(status, startDate, endDate);
         return ResponseEntity.ok(orders);
     }
 
     // Get single sell order
     @GetMapping("/sell-orders/{soNumber}")
-    public ResponseEntity<SellOrderDto> getSellOrderBySoNumber(@PathVariable int soNumber) {
-        SellOrderDto sellOrder = seService.getSellOrderBySoNumber(soNumber);
+    public ResponseEntity<SellOrdersDto> getSellOrderBySoNumber(@PathVariable int soNumber) {
+        SellOrdersDto sellOrder = seService.getSellOrderBySoNumber(soNumber);
         return ResponseEntity.ok(sellOrder);
     }
 
     // Create new sell order
     @PostMapping("/SubmitSellOrder")
-    public ResponseEntity<SellOrderDto> addSellOrder(@RequestBody SellOrderDto sellOrderDto) {
-        if (sellOrderDto.getOrderDate() == null) {
-            sellOrderDto.setOrderDate(LocalDate.now());
+    public ResponseEntity<SellOrdersDto> addSellOrder(@RequestBody SellOrdersDto sellOrdersDto) {
+        if (sellOrdersDto.getOrderDate() == null) {
+            sellOrdersDto.setOrderDate(LocalDate.now());
         }
-        SellOrderDto createdOrder = seService.addSellOrder(sellOrderDto);
+        SellOrdersDto createdOrder = seService.addSellOrder(sellOrdersDto);
         return new ResponseEntity<>(createdOrder, HttpStatus.CREATED);
     }
 
     // Update sell order
     @PutMapping("/sell-orders/{soNumber}")
-    public ResponseEntity<SellOrderDto> updateSellOrder(
+    public ResponseEntity<SellOrdersDto> updateSellOrder(
             @PathVariable int soNumber,
-            @RequestBody SellOrderDto sellOrderDto) {
+            @RequestBody SellOrdersDto sellOrdersDto) {
 
         // If soNumber in the body is null, set it from the path variable
-        if (sellOrderDto.getSoNumber() == null) {
-            sellOrderDto.setSoNumber(soNumber);
+        if (sellOrdersDto.getSoNumber() == null) {
+            sellOrdersDto.setSoNumber(soNumber);
         }
 
-        SellOrderDto updatedOrder = seService.updateSellOrderBySoNumber(soNumber, sellOrderDto);
+        SellOrdersDto updatedOrder = seService.updateSellOrderBySoNumber(soNumber, sellOrdersDto);
         return ResponseEntity.ok(updatedOrder);
     }
 
@@ -181,49 +181,49 @@ public class SEController {
         @Autowired
         private PurchaseOrderRepo purchaseOrderRepo;
 
-        @Autowired
-        private SEService.EmailService emailService;
+//        @Autowired
+//        private SEService.EmailService emailService;
 
-        @PostMapping("/{poNumber}/send-email")
-        public ResponseEntity<?> sendInvoiceToSupplier(@PathVariable Integer poNumber) {
-            try {
-                // 1. First get Optional<PurchaseOrders>, then call orElseThrow
-                PurchaseOrders order = purchaseOrderRepo.findById(poNumber)
-                        .orElseThrow(() -> new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Purchase order not found with number: " + poNumber));
-
-                // 2. Proper null-safe supplier email access
-                String supplierEmail = Optional.ofNullable(order.getSupplier())
-                        .map(Supplier::getSupEmail)
-                        .filter(email -> !email.isBlank())
-                        .orElseThrow(() -> new ResponseStatusException(
-                                HttpStatus.BAD_REQUEST,
-                                "Supplier email not available for this order"));
-
-                // 3. Send email
-                String emailBody = generateInvoiceText(order);
-                emailService.sendEmail(supplierEmail, "Invoice for PO #" + poNumber, emailBody);
-
-                return ResponseEntity.ok(Map.of(
-                        "success", true,
-                        "message", "Email sent successfully",
-                        "poNumber", poNumber));
-
-            } catch (ResponseStatusException ex) {
-                return ResponseEntity.status(ex.getStatusCode())
-                        .body(Map.of(
-                                "success", false,
-                                "message", ex.getReason(),
-                                "poNumber", poNumber));
-            } catch (Exception ex) {
-                return ResponseEntity.internalServerError()
-                        .body(Map.of(
-                                "success", false,
-                                "message", "Failed to send email: " + ex.getMessage(),
-                                "poNumber", poNumber));
-            }
-        }
+//        @PostMapping("/{poNumber}/send-email")
+//        public ResponseEntity<?> sendInvoiceToSupplier(@PathVariable Integer poNumber) {
+//            try {
+//                // 1. First get Optional<PurchaseOrders>, then call orElseThrow
+//                PurchaseOrders order = purchaseOrderRepo.findById(poNumber)
+//                        .orElseThrow(() -> new ResponseStatusException(
+//                                HttpStatus.NOT_FOUND,
+//                                "Purchase order not found with number: " + poNumber));
+//
+//                // 2. Proper null-safe supplier email access
+//                String supplierEmail = Optional.ofNullable(order.getSupplier())
+//                        .map(Supplier::getSupEmail)
+//                        .filter(email -> !email.isBlank())
+//                        .orElseThrow(() -> new ResponseStatusException(
+//                                HttpStatus.BAD_REQUEST,
+//                                "Supplier email not available for this order"));
+//
+//                // 3. Send email
+//                String emailBody = generateInvoiceText(order);
+//                emailService.sendEmail(supplierEmail, "Invoice for PO #" + poNumber, emailBody);
+//
+//                return ResponseEntity.ok(Map.of(
+//                        "success", true,
+//                        "message", "Email sent successfully",
+//                        "poNumber", poNumber));
+//
+//            } catch (ResponseStatusException ex) {
+//                return ResponseEntity.status(ex.getStatusCode())
+//                        .body(Map.of(
+//                                "success", false,
+//                                "message", ex.getReason(),
+//                                "poNumber", poNumber));
+//            } catch (Exception ex) {
+//                return ResponseEntity.internalServerError()
+//                        .body(Map.of(
+//                                "success", false,
+//                                "message", "Failed to send email: " + ex.getMessage(),
+//                                "poNumber", poNumber));
+//            }
+//        }
 
         private String generateInvoiceText(PurchaseOrders order) {
             return String.format(

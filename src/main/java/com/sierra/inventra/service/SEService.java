@@ -2,7 +2,7 @@ package com.sierra.inventra.service;
 
 import com.sierra.inventra.dto.CustomerDto;
 import com.sierra.inventra.dto.PurchaseOrderDto;
-import com.sierra.inventra.dto.SellOrderDto;
+import com.sierra.inventra.dto.SellOrdersDto;
 import com.sierra.inventra.dto.SupplierDto;
 
 import com.itextpdf.text.*;
@@ -13,15 +13,11 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -244,7 +240,7 @@ public class SEService {
 
         supplier = supplierRepo.save(supplier);
 
-        // 4. Update the linked Stock item
+        // 4. Update the linked Stocks item
         Stocks item = stocksRepository.findById(
                 purchaseOrderDto.getItemCode().getItemCode()).orElseThrow(
                         () -> new IllegalArgumentException(
@@ -289,12 +285,12 @@ public class SEService {
                 .collect(Collectors.toList());
     }
 
-    public SellOrderDto addSellOrder(SellOrderDto sellOrderDto) {
-        if (sellOrderDto.getCustomer() == null) {
+    public SellOrdersDto addSellOrder(SellOrdersDto sellOrdersDto) {
+        if (sellOrdersDto.getCustomer() == null) {
             throw new IllegalArgumentException("Customer information is required");
         }
 
-        CustomerDto customerDto = sellOrderDto.getCustomer();
+        CustomerDto customerDto = sellOrdersDto.getCustomer();
         if (customerDto.getCusVat() == null) {
             throw new IllegalArgumentException("Customer VAT number is required");
         }
@@ -312,39 +308,39 @@ public class SEService {
 
         customer = customerRepo.save(customer);
 
-        Stocks item = stocksRepository.findById(sellOrderDto.getItemCode().getItemCode())
+        Stocks item = stocksRepository.findById(sellOrdersDto.getItemCode().getItemCode())
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Item not found with code: " + sellOrderDto.getItemCode().getItemCode()));
+                        "Item not found with code: " + sellOrdersDto.getItemCode().getItemCode()));
 
-        SellOrders order = modelMapper.map(sellOrderDto, SellOrders.class);
+        SellOrders order = modelMapper.map(sellOrdersDto, SellOrders.class);
         order.setCustomer(customer);
         order.setItemCode(item);
         order.setStatus("PENDING");
 
         SellOrders savedOrder = sellOrderRepo.save(order);
-        return modelMapper.map(savedOrder, SellOrderDto.class);
+        return modelMapper.map(savedOrder, SellOrdersDto.class);
     }
 
-    public SellOrderDto getSellOrderBySoNumber(int soNumber) {
+    public SellOrdersDto getSellOrderBySoNumber(int soNumber) {
         SellOrders order = sellOrderRepo.findById(soNumber)
                 .orElseThrow(() -> new RuntimeException("Sell order not found: " + soNumber));
 
-        SellOrderDto dto = modelMapper.map(order, SellOrderDto.class);
+        SellOrdersDto dto = modelMapper.map(order, SellOrdersDto.class);
         dto.setItemDisplay(order.getItemCode().getItemCode() + " - " + order.getItemCode().getItemName());
         return dto;
     }
 
-    public List<SellOrderDto> getAllSellOrders() {
+    public List<SellOrdersDto> getAllSellOrders() {
         return sellOrderRepo.findAll().stream()
                 .map(order -> {
-                    SellOrderDto dto = modelMapper.map(order, SellOrderDto.class);
+                    SellOrdersDto dto = modelMapper.map(order, SellOrdersDto.class);
                     dto.setItemDisplay(order.getItemCode().getItemCode() + " - " + order.getItemCode().getItemName());
                     return dto;
                 })
                 .collect(Collectors.toList());
     }
 
-    public List<SellOrderDto> getFilteredSellOrders(String status, LocalDate startDate, LocalDate endDate) {
+    public List<SellOrdersDto> getFilteredSellOrders(String status, LocalDate startDate, LocalDate endDate) {
         Specification<SellOrders> spec = Specification.where(null);
 
         if (status != null && !status.trim().isEmpty()) {
@@ -363,11 +359,11 @@ public class SEService {
 
         List<SellOrders> filteredOrders = sellOrderRepo.findAll(spec, Sort.by(Sort.Direction.DESC, "orderDate"));
         return filteredOrders.stream()
-                .map(order -> modelMapper.map(order, SellOrderDto.class))
+                .map(order -> modelMapper.map(order, SellOrdersDto.class))
                 .collect(Collectors.toList());
     }
 
-    public SellOrderDto updateSellOrderBySoNumber(int soNumber, SellOrderDto sellOrderDto) {
+    public SellOrdersDto updateSellOrderBySoNumber(int soNumber, SellOrdersDto sellOrdersDto) {
         SellOrders existingOrder = sellOrderRepo.findBySoNumberWithItem(soNumber)
                 .orElseThrow(() -> new IllegalArgumentException("Sell order not found"));
 
@@ -375,37 +371,37 @@ public class SEService {
             throw new IllegalStateException("Only PENDING sell orders can be updated");
         }
 
-        Customer customer = customerRepo.findById(sellOrderDto.getCustomer().getCusVat())
+        Customer customer = customerRepo.findById(sellOrdersDto.getCustomer().getCusVat())
                 .orElse(new Customer());
 
-        customer.setCusVat(sellOrderDto.getCustomer().getCusVat());
-        customer.setCusName(sellOrderDto.getCustomer().getCusName());
-        customer.setCusAddress(sellOrderDto.getCustomer().getCusAddress());
-        customer.setCusEmail(sellOrderDto.getCustomer().getCusEmail());
-        customer.setCusAccountNumber(sellOrderDto.getCustomer().getCusAccountNumber());
-        customer.setCusAccountBranch(sellOrderDto.getCustomer().getCusAccountBranch());
+        customer.setCusVat(sellOrdersDto.getCustomer().getCusVat());
+        customer.setCusName(sellOrdersDto.getCustomer().getCusName());
+        customer.setCusAddress(sellOrdersDto.getCustomer().getCusAddress());
+        customer.setCusEmail(sellOrdersDto.getCustomer().getCusEmail());
+        customer.setCusAccountNumber(sellOrdersDto.getCustomer().getCusAccountNumber());
+        customer.setCusAccountBranch(sellOrdersDto.getCustomer().getCusAccountBranch());
 
         customer = customerRepo.save(customer);
 
-        Stocks item = stocksRepository.findById(sellOrderDto.getItemCode().getItemCode())
+        Stocks item = stocksRepository.findById(sellOrdersDto.getItemCode().getItemCode())
                 .orElseThrow(() -> new IllegalArgumentException("Item not found"));
 
         existingOrder.setCustomer(customer);
         existingOrder.setItemCode(item);
-        existingOrder.setQuantity(sellOrderDto.getQuantity());
-        existingOrder.setRate(sellOrderDto.getRate());
-        existingOrder.setTotalAmount(sellOrderDto.getTotalAmount());
+        existingOrder.setQuantity(sellOrdersDto.getQuantity());
+        existingOrder.setRate(sellOrdersDto.getRate());
+        existingOrder.setTotalAmount(sellOrdersDto.getTotalAmount());
 
-        if (sellOrderDto.getOrderDate() != null) {
-            existingOrder.setDate(sellOrderDto.getOrderDate());
+        if (sellOrdersDto.getOrderDate() != null) {
+            existingOrder.setDate(sellOrdersDto.getOrderDate());
         }
 
-        if (sellOrderDto.getStatus() != null) {
-            existingOrder.setStatus(sellOrderDto.getStatus());
+        if (sellOrdersDto.getStatus() != null) {
+            existingOrder.setStatus(sellOrdersDto.getStatus());
         }
 
         SellOrders savedOrder = sellOrderRepo.save(existingOrder);
-        SellOrderDto resultDto = modelMapper.map(savedOrder, SellOrderDto.class);
+        SellOrdersDto resultDto = modelMapper.map(savedOrder, SellOrdersDto.class);
         resultDto.setItemDisplay(
                 savedOrder.getItemCode().getItemCode() + " - " + savedOrder.getItemCode().getItemName());
 
@@ -486,32 +482,32 @@ public class SEService {
 
         return out.toByteArray();
     }
-
-    @Service
-    public class EmailService {
-        // Proper java.util.logging.Logger
-        private static final Logger logger = Logger.getLogger(EmailService.class.getName());
-
-        @Autowired
-        private JavaMailSender javaMailSender;
-
-        public void sendEmail(String to, String subject, String body) throws MailException {
-            try {
-                logger.info("Attempting to send email to: " + to);
-
-                SimpleMailMessage message = new SimpleMailMessage();
-                message.setTo(to);
-                message.setSubject(subject);
-                message.setText(body);
-
-                javaMailSender.send(message);
-                logger.info("Email sent successfully to: " + to);
-
-            } catch (MailException e) {
-                logger.severe("Failed to send email to " + to + ": " + e.getMessage());
-                throw e; // Re-throw to be handled by controller
-            }
-        }
-    }
+//
+//    @Service
+//    public class EmailService {
+//        // Proper java.util.logging.Logger
+//        private static final Logger logger = Logger.getLogger(EmailService.class.getName());
+//
+//        @Autowired
+//        private JavaMailSender javaMailSender;
+//
+//        public void sendEmail(String to, String subject, String body) throws MailException {
+//            try {
+//                logger.info("Attempting to send email to: " + to);
+//
+//                SimpleMailMessage message = new SimpleMailMessage();
+//                message.setTo(to);
+//                message.setSubject(subject);
+//                message.setText(body);
+//
+//                javaMailSender.send(message);
+//                logger.info("Email sent successfully to: " + to);
+//
+//            } catch (MailException e) {
+//                logger.severe("Failed to send email to " + to + ": " + e.getMessage());
+//                throw e; // Re-throw to be handled by controller
+//            }
+//        }
+//    }
 
 }

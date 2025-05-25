@@ -25,8 +25,8 @@ public class PurchaseOrders {
     private Stocks itemCode;
 
     private int quantity;
-    private int rate;
-    private int totalAmount;
+    private double rate;
+    private double totalAmount;
 
 
     private LocalDate date;

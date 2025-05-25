@@ -10,14 +10,15 @@ import lombok.NoArgsConstructor;
 
 public class RejectOrdersDto {
 
-    private int poNumber; // same ID
-
-    private String supName;
-    private String itemName;
-    private int quantity;
-    private int rate;
-    private int totalAmount;
-
+    private int rejectId;
+    private int poNumber;
+    private int soNumber;
+    private Type type;
     private String rejectedBy;
     private String reason;
+
+    public enum Type {
+        P,
+        S
+    }
 }
