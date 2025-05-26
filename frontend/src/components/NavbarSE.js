@@ -7,17 +7,17 @@ import {
   Button,
   Box,
 } from '@mui/material';
-import { 
-  ShoppingCart as ShoppingCartIcon, 
+import {
+  ShoppingCart as ShoppingCartIcon,
   Store as StoreIcon,
   Home as HomeIcon
 } from '@mui/icons-material';
 
 const Navbar = () => {
   return (
-    <AppBar 
-      position="static" 
-      sx={{ 
+    <AppBar
+      position="static"
+      sx={{
         mt: 4,
         mx: 2,
         borderRadius: 2,
@@ -63,7 +63,7 @@ const Navbar = () => {
           <Button
             color="inherit"
             component={RouterLink}
-            to="/purchase-orders"
+            to="/se/purchase-orders"
             startIcon={<ShoppingCartIcon />}
             sx={{
               color: '#ffffff',
@@ -78,7 +78,7 @@ const Navbar = () => {
           <Button
             color="inherit"
             component={RouterLink}
-            to="/sell-orders"
+            to="/se/sell-orders"
             startIcon={<StoreIcon />}
             sx={{
               color: '#ffffff',

@@ -13,18 +13,10 @@ const ValidatedOrders = () => {
     const loadValidatedOrders = useCallback(async () => {
         try {
             setLoading(true);
-            console.log('Fetching validated orders...');
             const response = await axios.get(`${apiUrl}/orders/validated`);
-            console.log('Received response:', response.data);
             setValidatedOrders(response.data);
             setError(null);
         } catch (err) {
-            console.error('Error loading validated orders:', err);
-            console.error('Error details:', {
-                message: err.message,
-                response: err.response?.data,
-                status: err.response?.status
-            });
             setError(`Failed to load validated orders: ${err.message}`);
         } finally {
             setLoading(false);
@@ -33,38 +25,29 @@ const ValidatedOrders = () => {
 
     const showDecisionInfo = async (orderNumber) => {
         try {
-            console.log('Fetching decision for order:', orderNumber);
             const response = await axios.get(`${apiUrl}/orders/${orderNumber}/decision`);
-            console.log('Decision response:', response.data);
             setMessage(`Order ${orderNumber} Decision: ${response.data}`);
         } catch (err) {
-            console.error('Error fetching decision:', err);
             setMessage(`No decision available for order ${orderNumber}`);
         }
     };
 
     const acceptOrder = async (orderNumber) => {
         try {
-            console.log('Accepting order:', orderNumber);
             const response = await axios.put(`${apiUrl}/${orderNumber}/confirm`);
-            console.log('Accept response:', response.data);
             setMessage(response.data);
             loadValidatedOrders();
         } catch (err) {
-            console.error('Error accepting order:', err);
             setMessage(`Error accepting order: ${err.message}`);
         }
     };
 
     const rejectOrder = async (orderNumber) => {
         try {
-            console.log('Rejecting order:', orderNumber);
             const response = await axios.put(`${apiUrl}/${orderNumber}/reject`);
-            console.log('Reject response:', response.data);
             setMessage(response.data);
             loadValidatedOrders();
         } catch (err) {
-            console.error('Error rejecting order:', err);
             setMessage(`Error rejecting order: ${err.message}`);
         }
     };
@@ -105,10 +88,13 @@ const ValidatedOrders = () => {
                             return (
                                 <tr key={orderNumber}>
                                     <td>{orderNumber}</td>
-                                    <td>{order.itemCode}</td>
+                                    <td>
+                                        {order.itemCode?.itemCode}
+                                        {order.itemCode?.itemName ? ` - ${order.itemCode.itemName}` : ""}
+                                    </td>
                                     <td>{order.quantity}</td>
                                     <td>
-                                        <button 
+                                        <button
                                             onClick={() => showDecisionInfo(orderNumber)}
                                             className="info-button"
                                         >

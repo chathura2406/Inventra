@@ -69,8 +69,8 @@ const theme = createTheme({
       main: '#F05D0E',
     },
     background: {
-      default: '#0f172a',
-      paper: 'rgba(10, 5, 75, 0.249)',
+      default: '#000000', // <-- set to black
+      paper: '#000000',   // <-- set to black
     },
     text: {
       primary: '#ffffff',
@@ -202,7 +202,7 @@ function App() {
                 display: 'flex',
                 flexDirection: 'column',
                 minHeight: '100vh',
-                backgroundColor: '#0f172a',
+                backgroundColor: '#000', // <-- set to black
               }}>
                 <NavbarSE />
                 <main style={{ flex: 1 }}>

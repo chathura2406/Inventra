@@ -103,7 +103,7 @@ const PendingOrders = () => {
         <div className="pending-orders-container">
             <h2>Pending Orders</h2>
             {error && <div className="error">{error}</div>}
-            
+
             <div className="table-responsive">
                 <table className="table table-striped">
                     <thead>
@@ -118,7 +118,10 @@ const PendingOrders = () => {
                         {pendingOrders.map((order) => (
                             <tr key={order.poNumber || order.soNumber}>
                                 <td>{order.poNumber || order.soNumber}</td>
-                                <td>{order.itemCode}</td>
+                                <td>
+                                    {order.itemCode?.itemCode}
+                                    {order.itemCode?.itemName ? ` - ${order.itemCode.itemName}` : ""}
+                                </td>
                                 <td>{checkResults[order.poNumber || order.soNumber] || 'Checking order...'}</td>
                                 <td>
                                     <button
