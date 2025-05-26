@@ -84,15 +84,22 @@ const ValidatedOrders = () => {
                         </tr>
                     ) : (
                         validatedOrders.map(order => {
-                            const orderNumber = order.poNumber || order.soNumber;
+                            // Debug log to check the structure
+                            console.log("Order object:", order);
+
+                            const orderNumber = order.poNumber;
+                            const itemCode = order.itemCode?.itemCode || "-";
+                            const itemName = order.itemCode?.itemName || "-";
+                            const quantity = order.quantity || "-";
+
                             return (
                                 <tr key={orderNumber}>
                                     <td>{orderNumber}</td>
                                     <td>
-                                        {order.itemCode?.itemCode}
-                                        {order.itemCode?.itemName ? ` - ${order.itemCode.itemName}` : ""}
+                                        {itemCode !== "-" ? `${itemCode} - ` : ""}
+                                        {itemName}
                                     </td>
-                                    <td>{order.quantity}</td>
+                                    <td>{quantity}</td>
                                     <td>
                                         <button
                                             onClick={() => showDecisionInfo(orderNumber)}
