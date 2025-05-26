@@ -72,4 +72,20 @@ public class User implements UserDetails {
     public boolean isEnabled() {
         return true; // You can customize this based on your logic
     }
+
+    public String getName() {
+        return (firstName != null ? firstName : "") +
+                (lastName != null && !lastName.isBlank() ? " " + lastName : "");
+    }
+
+    public void setName(String name) {
+        if (name == null || name.isBlank()) {
+            this.firstName = null;
+            this.lastName = null;
+            return;
+        }
+        String[] parts = name.trim().split("\\s+", 2);
+        this.firstName = parts[0];
+        this.lastName = parts.length > 1 ? parts[1] : "";
+    }
 }

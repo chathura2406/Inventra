@@ -45,8 +45,8 @@ public class DataInitializer {
     public void initProduct() {
         if (productRepository.count() == 0) {
             productRepository.saveAll(List.of(
-                    Product.builder().name("Forklift").category("Warehouse").quantity(2).price(30000).build(),
-                    Product.builder().name("Pallet Jack").category("Handling").quantity(5).price(500).build()
+                    Product.builder().name("Bend- 45⁰(40mm)").category("Water and Sewerage").quantity(100).price(440).imageUrl("https://assets.bldnxt.in/catalog/product/s/o/somb751420_abcd751420_5d2a0021efa4f.jpg").build(),
+                    Product.builder().name("Bend- 45⁰(50mm)").category("Water and Sewerage").quantity(150).price(515).imageUrl("https://assets.bldnxt.in/catalog/product/s/o/somb751420_abcd751420_5d2a0021efa4f.jpg").build()
             ));
         }
     }

@@ -18,4 +18,6 @@ public class Product {
     private String category;
     private int quantity;
     private double price;
+    private String imageUrl;
+
 }
